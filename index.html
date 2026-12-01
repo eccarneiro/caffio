@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caff.io — Café por assinatura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: premium, preciso, piada seca de dev; nunca gritado.
+   IDEA: entrar no setup de um dev que leva café a sério; a página é um filme que o scroll dirige.
+   PICTURE: a xícara sendo servida, o mergulho no café, o grão como ficha técnica, grãos caindo.
+   COLOUR and TYPE: grafite quase preto, branco frio, verde-limão de sinal; o marrom vem só das fotos. Geist + Geist Mono.
+   LAYOUT: boot, xícara fixada com zoom, manifesto no café, anatomia, trilho com grãos caindo, release claro, planos, FAQ, fechamento. */
+:root{--bg:#07080A;--ink:#F3F4F2;--mut:#8D939C;--acc:#C4F82A;--on-acc:#07080A;--line:rgba(243,244,242,.1);--card:rgba(17,19,23,.62);--shadow:rgba(0,0,0,.6);color-scheme:dark}
+html.light{--bg:#E8EAED;--ink:#0A0B0D;--mut:#535963;--acc:#3A6600;--on-acc:#F3F4F2;--line:rgba(10,11,13,.12);--card:rgba(255,255,255,.55);--shadow:rgba(20,24,30,.28)}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);transition:background-color .9s;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,Inter,system-ui,sans-serif;overflow-x:clip;transition:background-color .9s,color .9s}
+p,span,a,li,summary,h2,h3,div,article{transition:color .9s,border-color .9s,background-color .9s}
+img{display:block;user-select:none;-webkit-user-drag:none}
+.mono{font-family:'Geist Mono',ui-monospace,monospace}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(5vw,20px)}
+.band{padding-block:clamp(96px,13vw,180px)}
+.mut{color:var(--mut)}em{font-style:normal;color:var(--acc)}
+h1,h2,.big{font-family:Geist,sans-serif;font-weight:500;letter-spacing:-.05em;margin:0}
+h2{font-size:clamp(42px,5.6vw,84px);line-height:.98;text-wrap:balance}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
+.wi{display:inline-block;transform:translateY(110%);transition:transform 1.2s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--i)*55ms)}
+.shown .wi{transform:none}
+.rv{opacity:0;transform:translateY(40px);transition:opacity 1s,transform 1.1s cubic-bezier(.16,1,.3,1)}.rv.shown{opacity:1;transform:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+/* header + botões */
+header.top{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px max(5vw,20px)}
+.logo{display:flex;align-items:center;font:500 20px 'Geist Mono',monospace;color:var(--ink);text-decoration:none}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--acc);margin:6px 3px 0;animation:pulse 2.4s infinite}
+nav{display:flex;align-items:center;gap:clamp(14px,2.5vw,32px);font-size:14px}
+nav a.l{color:var(--mut);text-decoration:none}nav a.l:hover{color:var(--ink)}
+@media(max-width:760px){nav a.l{display:none}}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border-radius:999px;font:600 15px Geist,sans-serif;text-decoration:none;cursor:pointer;border:1px solid var(--line);color:var(--ink);background:transparent;white-space:nowrap;transition:transform .5s cubic-bezier(.16,1,.3,1),background-color .3s,color .3s}
+.btn.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.acc{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+/* ato 0: boot */
+#boot{position:fixed;inset:0;z-index:100;background:#07080A;color:#F3F4F2;display:flex;flex-direction:column;justify-content:flex-end;padding:max(5vw,24px);gap:28px;transition:clip-path 1.1s cubic-bezier(.77,0,.18,1);clip-path:inset(0 0 0 0)}
+#boot.off{clip-path:inset(0 0 100% 0)}
+#boot .lines{font:14px/2 'Geist Mono',monospace;color:#8D939C}
+#boot .lines div{opacity:0;animation:fade .4s forwards}
+#boot-pct{font:500 clamp(80px,16vw,220px)/.85 Geist,sans-serif;letter-spacing:-.06em}
+#boot-bar{height:2px;background:rgba(243,244,242,.1)}#boot-bar i{display:block;height:100%;width:0;background:#C4F82A;transition:width .3s}
+/* cenas fixadas */
+.scene{position:relative}
+.sticky{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+/* ato 1 + 2 */
+#act1{height:360vh;background:#07080A}
+#cup{position:absolute;left:0;top:0;width:3200px;height:1793px;max-width:none;transform-origin:0 0;-webkit-mask-image:linear-gradient(90deg,transparent 4%,#000 34%);mask-image:linear-gradient(90deg,transparent 4%,#000 34%)}
+#steam{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fl{position:absolute;left:0;top:0;width:var(--w);filter:blur(var(--b)) drop-shadow(0 20px 24px rgba(0,0,0,.55));will-change:transform}
+.surface{position:absolute;inset:-20%;opacity:0;background:radial-gradient(circle at 50% 50%,#8d5c34 0%,#5d3820 18%,#2b170b 46%,#0c0704 74%,#07080A 100%)}
+.surface::after{content:"";position:absolute;inset:0;background:repeating-radial-gradient(circle at 50% 50%,rgba(255,220,180,.05) 0 2px,transparent 2px 38px);animation:ripple 6s linear infinite}
+.hero-copy{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:24px;padding:110px max(5vw,20px) 48px;max-width:760px;will-change:transform,opacity}
+h1{font-size:clamp(44px,6.2vw,100px);line-height:.94}
+.lead{font-size:clamp(17px,1.4vw,20px);color:var(--mut);max-width:470px;margin:0}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+.ed{width:min(440px,100%);border:1px solid var(--line);border-radius:14px;background:rgba(14,16,19,.78);backdrop-filter:blur(12px);font:13px/1.75 'Geist Mono',monospace;overflow:hidden}
+.ed-top{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);color:var(--mut);font-size:12px}
+.ed-top i{width:9px;height:9px;border-radius:50%;background:#2A2E35}
+.ed pre{margin:0;padding:12px 16px;min-height:180px;white-space:pre;overflow:hidden}
+.ed-st{display:flex;justify-content:space-between;padding:7px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--mut)}
+.k{color:#C4F82A}.s{color:#E9C46A}.c{color:#6B7280}.f{color:#7DD3FC}
+.caret{animation:blink 1s steps(1) infinite;color:#C4F82A}
+.manif{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 max(6vw,20px);opacity:0;pointer-events:none}
+.manif p{font:500 clamp(32px,4.6vw,70px)/1.06 Geist,sans-serif;letter-spacing:-.04em;margin:0;max-width:1080px;color:#F3F4F2;text-align:center;text-wrap:balance}
+.manif p span{opacity:.14}
+.hint{position:absolute;bottom:26px;left:max(5vw,20px);font-size:12px;color:var(--mut)}
+@media(max-width:799px){#cup{-webkit-mask-image:linear-gradient(180deg,transparent 18%,#000 55%);mask-image:linear-gradient(180deg,transparent 18%,#000 55%)}.hero-copy{justify-content:flex-start;padding-top:104px}.ed{display:none}}
+/* faixa */
+.mq{border-block:1px solid var(--line);padding:22px 0;overflow:hidden;white-space:nowrap;position:relative;background:var(--bg)}
+.mq-in{display:inline-flex;gap:48px;font:500 clamp(28px,3.4vw,44px) Geist,sans-serif;letter-spacing:-.04em;color:var(--mut);animation:marquee 34s linear infinite}
+.mq-in i{color:var(--acc);font-style:normal}
+/* ato 3: anatomia */
+#anatomia{height:300vh}
+#anatomia .sticky{display:grid;place-items:center}
+.an-head{position:absolute;top:100px;left:max(5vw,20px);display:flex;flex-direction:column;gap:10px;max-width:520px}
+.an-head>span{font-size:13px;color:var(--acc)}
+.abw{position:relative;width:clamp(280px,36vw,580px);aspect-ratio:1000/787}
+.abw::before{content:"";position:absolute;inset:-35%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--acc) 14%,transparent),transparent 60%)}
+#abean{position:relative;width:100%;height:auto;filter:drop-shadow(0 40px 50px rgba(0,0,0,.6));will-change:transform}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#lines path{fill:none;stroke:var(--acc);stroke-width:1.2;stroke-dasharray:1;stroke-dashoffset:1}
+#lines circle{fill:var(--bg);stroke:var(--acc);stroke-width:1.5;opacity:0;transition:opacity .4s}
+.lbl{position:absolute;width:min(270px,22vw);opacity:0;transform:translateY(16px);transition:opacity .6s,transform .8s cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column;gap:6px}
+.lbl.on{opacity:1;transform:none}
+.lbl b{font:500 12px 'Geist Mono',monospace;color:var(--acc)}.lbl strong{font-size:20px;font-weight:500;letter-spacing:-.02em}.lbl p{margin:0;color:var(--mut);font-size:15px}
+.lbls{position:absolute;inset:0;pointer-events:none}.l1{right:max(5vw,20px);top:24%}.l2{left:max(5vw,20px);top:42%}.l3{right:max(5vw,20px);bottom:13%}.l4{left:max(5vw,20px);bottom:9%}
+.an-note{position:absolute;right:max(5vw,20px);bottom:24px;font-size:12px;color:var(--mut);margin:0}
+@media(max-width:999px){#anatomia{height:auto}#anatomia .sticky{position:relative;height:auto;display:flex;flex-direction:column;align-items:stretch;gap:40px;padding:110px max(5vw,20px) 80px}
+  .an-head,.an-note{position:static}.abw{align-self:center;width:min(78vw,420px)}#lines{display:none}
+  .lbls{position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:28px}.lbl{position:static;width:auto}}
+/* ato 4: como funciona */
+#como .sticky{display:flex;flex-direction:column;justify-content:center;gap:44px}
+.mbg{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;opacity:.22;will-change:transform}
+.mbg-fade{position:absolute;inset:0;background:linear-gradient(180deg,var(--bg) 0%,transparent 30%,transparent 70%,var(--bg) 100%)}
+.fall{position:absolute;left:0;top:0;width:var(--w);filter:blur(var(--b)) drop-shadow(0 16px 18px rgba(0,0,0,.5));will-change:transform}
+.ch{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px;width:100%}
+.ch p{max-width:360px;margin:0}
+.track{position:relative;display:flex;gap:24px;padding-inline:max(5vw,20px);width:max-content;will-change:transform}
+.step{position:relative;width:min(420px,80vw);height:min(460px,58vh);border:1px solid var(--line);border-radius:24px;padding:34px;display:flex;flex-direction:column;justify-content:space-between;background:var(--card);backdrop-filter:blur(14px)}
+.step code{font:500 clamp(22px,2.2vw,30px) 'Geist Mono',monospace;color:var(--acc)}
+.step h3{font:500 30px/1.05 Geist,sans-serif;letter-spacing:-.03em;margin:0 0 10px}.step p{margin:0;color:var(--mut)}
+.step .pop{position:absolute;right:22px;top:20px;width:76px;transform:scale(0) rotate(-40deg);transition:transform .9s cubic-bezier(.34,1.56,.64,1);filter:drop-shadow(0 12px 14px rgba(0,0,0,.5))}
+.step.on .pop{transform:scale(1) rotate(12deg)}
+@media(max-width:799px){#como{height:auto!important}#como .sticky{position:relative;height:auto;padding-block:110px 80px}.track{flex-direction:column;width:auto;transform:none!important}.step{width:auto;height:auto;gap:48px}.fall{display:none}}
+/* release */
+.rel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;align-items:center}
+.rel-art{position:relative;min-height:520px}
+.rb{position:absolute;filter:drop-shadow(0 30px 30px var(--shadow));will-change:transform}
+.rel-c{display:flex;flex-direction:column;gap:24px}
+.notes{margin:0;padding:0;list-style:none;font:14px/2 'Geist Mono',monospace}.notes span{display:inline-block;width:20px;color:var(--acc)}
+.bars{display:flex;flex-direction:column;gap:18px}
+.bar{display:flex;flex-direction:column;gap:8px}.bar div{display:flex;justify-content:space-between;font:13px 'Geist Mono',monospace}
+.bar s{display:block;height:6px;border-radius:6px;background:var(--line);overflow:hidden;text-decoration:none}.bar s i{display:block;height:100%;border-radius:6px;background:var(--acc);transform-origin:left;transform:scaleX(0);transition:transform 1.8s cubic-bezier(.16,1,.3,1)}
+.bars.shown s i{transform:scaleX(1)}
+.small{font-size:13px;color:var(--mut);margin:0}
+@media(max-width:799px){.rel{grid-template-columns:minmax(0,1fr)}.rel-art{min-height:340px}}
+/* planos + faq */
+.ph{display:flex;flex-direction:column;align-items:center;text-align:center;gap:24px;margin-bottom:48px}
+.tog{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px}
+.tog button{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:transparent;color:var(--mut);font:500 14px Geist,sans-serif;cursor:pointer}
+.tog button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.plan{border:1px solid var(--line);border-radius:22px;padding:32px;display:flex;flex-direction:column;gap:20px;background:var(--card);transition:border-color .4s,transform .5s cubic-bezier(.2,.7,.2,1)}
+.plan:hover{transform:translateY(-6px)}.plan.sel{border-color:var(--acc)}
+.plan .hd{display:flex;justify-content:space-between;font:13px 'Geist Mono',monospace}
+.plan .wt{font:500 68px/1 Geist,sans-serif;letter-spacing:-.05em}
+.plan p{margin:0;color:var(--mut);min-height:52px}
+.price{font-size:15px;white-space:nowrap}.price strong{font-size:30px;font-weight:600}
+.plan .btn{width:100%}
+.faq{max-width:860px}
+details{border-top:1px solid var(--line);padding:24px 0}details:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;font-size:clamp(18px,1.6vw,22px)}
+summary::-webkit-details-marker{display:none}summary span{font-family:'Geist Mono',monospace;color:var(--acc);transition:transform .4s}
+details[open] summary span{transform:rotate(45deg)}details p{margin:14px 0 0;color:var(--mut);max-width:640px}
+/* ato 7 */
+.cta{position:relative;min-height:100svh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.cta-cup{position:absolute;right:0;top:0;height:100%;width:72%;object-fit:cover;object-position:50% 50%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 45%);mask-image:linear-gradient(90deg,transparent,#000 45%);opacity:.75}
+.cta-fade{position:absolute;inset:0;background:linear-gradient(0deg,var(--bg) 8%,transparent 55%)}
+.cta-in{position:relative;display:flex;flex-direction:column;gap:36px;padding-bottom:40px}
+.big{font-size:clamp(60px,12vw,200px);line-height:.88;letter-spacing:-.06em}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;font:12px 'Geist Mono',monospace;color:var(--mut);border-top:1px solid var(--line);padding-top:24px}
+.cursor{position:fixed;top:0;left:0;width:34px;height:34px;margin:-17px 0 0 -17px;border:1px solid #fff;border-radius:50%;pointer-events:none;z-index:90;mix-blend-mode:difference;transition:width .35s,height .35s,margin .35s,background-color .35s;opacity:0}
+.cursor.big{width:76px;height:76px;margin:-38px 0 0 -38px;background:#fff}
+@media(pointer:coarse){.cursor{display:none}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,calc(100% + 48px));visibility:hidden;z-index:95;background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:999px;font-size:14px;transition:transform .5s cubic-bezier(.2,.7,.2,1);max-width:calc(100vw - 32px)}
+.toast.on{transform:translate(-50%,0);visibility:visible}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(196,248,42,.6)}50%{box-shadow:0 0 0 8px rgba(196,248,42,0)}}
+@keyframes blink{50%{opacity:0}}@keyframes fade{to{opacity:1}}
+@keyframes marquee{to{transform:translateX(-50%)}}
+@keyframes ripple{from{transform:scale(1)}to{transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.wi,.rv{transform:none;opacity:1}#boot .lines div{opacity:1}}
+</style>
+</head>
+<body>
+<div id="boot" role="status" aria-label="Carregando">
+  <div class="lines"><div style="animation-delay:.1s">&gt; caff.io boot v1.0</div><div style="animation-delay:.4s">&gt; carregando grãos…</div><div style="animation-delay:.8s">&gt; aquecendo a água a 93 °C</div><div style="animation-delay:1.2s">&gt; extraindo o primeiro commit do dia</div></div>
+  <div id="boot-pct">0%</div>
+  <div id="boot-bar"><i></i></div>
+</div>
+<div class="cursor" aria-hidden="true"></div>
+<header class="top">
+  <a class="logo" href="#top" aria-label="Caff.io, início">Caff<span class="dot"></span>io</a>
+  <nav aria-label="Principal">
+    <a class="l" href="#anatomia">O grão</a>
+    <a class="l" href="#como">Como funciona</a>
+    <a class="l" href="#planos">Planos</a>
+    <a class="btn solid mag" href="#planos">Assinar</a>
+  </nav>
+</header>
+<main>
+  <!-- ATO 1 e 2: a xícara e o mergulho -->
+  <section id="act1" class="scene" aria-label="Abertura">
+    <div class="sticky" id="top">
+      <img id="cup" src="img/cup.jpg" alt="Café sendo servido numa xícara preta canelada, com vapor subindo" width="3200" height="1793">
+      <canvas id="steam" aria-hidden="true"></canvas>
+      <div class="surface" aria-hidden="true"></div>
+      <div id="floaters" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <span class="mono" style="font-size:13px;color:var(--acc)">Caff.io · café especial por assinatura</span>
+        <h1 data-split>Seu código merece um café <em>à altura.</em></h1>
+        <p class="lead rv">Café especial para quem transforma cafeína em combustível para grandes ideias. Torrado sob demanda, na sua porta todo mês.</p>
+        <div class="ctas rv">
+          <a class="btn acc mag" href="#planos">Escolher meu plano</a>
+          <a class="btn mag" href="#anatomia">Conhecer o grão</a>
+        </div>
+        <div class="ed rv" role="img" aria-label="Editor de código: caffio.brew com plano pro e moagem v60, depois deploy">
+          <div class="ed-top"><i></i><i></i><i></i><span style="margin-left:8px">brew.ts</span></div>
+          <pre id="code"><span class="k">import</span> { caffio } <span class="k">from</span> <span class="s">'@caffio/core'</span>
+
+<span class="k">const</span> cafe = <span class="k">await</span> caffio.<span class="f">brew</span>({
+  plano: <span class="s">'pro'</span>,
+  moagem: <span class="s">'v60'</span>,
+})
+
+<span class="f">deploy</span>(cafe) <span class="c">// build ok</span></pre>
+          <div class="ed-st"><span>● main</span><span id="build">✓ build ok</span></div>
+        </div>
+      </div>
+      <div class="manif" aria-hidden="true"><p id="manif">Todo grande projeto começou com um café ruim. A gente resolveu a segunda parte: grão fresco, torra precisa e zero bugs na sua xícara.</p></div>
+      <div class="hint mono">Role para servir ↓</div>
+    </div>
+  </section>
+  <p class="wrap" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Todo grande projeto começou com um café ruim. A gente resolveu a segunda parte: grão fresco, torra precisa e zero bugs na sua xícara.</p>
+
+  <div class="mq" aria-hidden="true"><div class="mq-in"><span>Foco</span><i>·</i><span>Deploy</span><i>·</i><span>Ranked</span><i>·</i><span>Nightly build</span><i>·</i><span>Hotfix</span><i>·</i><span>Overclock</span><i>·</i><span>Foco</span><i>·</i><span>Deploy</span><i>·</i><span>Ranked</span><i>·</i><span>Nightly build</span><i>·</i><span>Hotfix</span><i>·</i><span>Overclock</span><i>·</i></div></div>
+
+  <!-- ATO 3: anatomia do grão -->
+  <section id="anatomia" class="scene">
+    <div class="sticky">
+      <div class="an-head">
+        <span class="mono">spec sheet · v1.0</span>
+        <h2 data-split>Anatomia de um grão.</h2>
+      </div>
+      <div class="abw"><img id="abean" src="img/bean.webp" alt="Grão de café torrado em macro, com o sulco central aberto" width="1000" height="787"></div>
+      <svg id="lines" aria-hidden="true"><path pathLength="1"/><path pathLength="1"/><path pathLength="1"/><path pathLength="1"/><circle r="5"/><circle r="5"/><circle r="5"/><circle r="5"/></svg>
+      <div class="lbls">
+        <div class="lbl l1"><b>01 · sulco central</b><strong>Onde a torra se revela</strong><p>A película prateada se solta aqui. Sulco fechado e uniforme indica uma torra bem conduzida.</p></div>
+        <div class="lbl l2"><b>02 · superfície</b><strong>Torra média</strong><p>Cor de chocolate, sem óleo aparente: doçura preservada, sem amargor queimado.</p></div>
+        <div class="lbl l3"><b>03 · densidade</b><strong>Grão de altitude</strong><p>Cultivado a 1.250 m, cresce devagar e fica denso: mais doçura e acidez viva.</p></div>
+        <div class="lbl l4"><b>04 · origem</b><strong>Mantiqueira de Minas</strong><p>Catuaí Amarelo, processo natural, colheita 2026. Rastreável do pé à xícara.</p></div>
+      </div>
+      <p class="an-note">Ficha de exemplo.</p>
+    </div>
+  </section>
+
+  <!-- ATO 4: como funciona -->
+  <section id="como" class="scene">
+    <div class="sticky">
+      <img class="mbg" src="img/macro.jpg" alt="" aria-hidden="true">
+      <div class="mbg-fade" aria-hidden="true"></div>
+      <div id="falls" aria-hidden="true"></div>
+      <div class="wrap ch">
+        <h2 data-split>Instalação em <em>quatro</em> comandos.</h2>
+        <p class="mut">Você escolhe uma vez. O café chega todo mês, pronto para rodar.</p>
+      </div>
+      <div class="track">
+        <article class="step"><img class="pop" src="img/b5.webp" alt=""><span class="mono mut">01 / 04</span><code>$ caffio init</code><div><h3>Escolha o plano</h3><p>Lite, Pro ou Max. Conte como é sua rotina e sugerimos o perfil de torra.</p></div></article>
+        <article class="step"><img class="pop" src="img/b3.webp" alt=""><span class="mono mut">02 / 04</span><code>$ caffio config</code><div><h3>Defina a moagem</h3><p>Grão inteiro, coado, prensa francesa ou espresso. Dá para mudar a qualquer momento.</p></div></article>
+        <article class="step"><img class="pop" src="img/b1.webp" alt=""><span class="mono mut">03 / 04</span><code>$ caffio roast</code><div><h3>Torra sob demanda</h3><p>Seu lote é torrado poucos dias antes do envio. Nada de café parado em prateleira.</p></div></article>
+        <article class="step"><img class="pop" src="img/b2.webp" alt=""><span class="mono mut">04 / 04</span><code>$ caffio run</code><div><h3>Receba todo mês</h3><p>Chega na sua porta com as patch notes do lote. Pause ou cancele pelo painel.</p></div></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ATO 5: release -->
+  <section id="release" class="wrap band">
+    <div class="rel">
+      <div class="rel-art" aria-hidden="true">
+        <img class="rb" data-d="1" src="img/b3.webp" alt="" style="width:46%;left:14%;top:8%">
+        <img class="rb" data-d="1.8" src="img/b5.webp" alt="" style="width:36%;left:52%;top:42%">
+        <img class="rb" data-d=".6" src="img/b1.webp" alt="" style="width:26%;left:6%;top:62%;filter:blur(2px) drop-shadow(0 20px 20px var(--shadow))">
+      </div>
+      <div class="rel-c">
+        <span class="mono" style="font-size:13px;color:var(--acc)">Release 2026.12 · patch notes</span>
+        <h2 data-split>Mantiqueira Natural</h2>
+        <p class="mut" style="margin:0">Sul de Minas · Catuaí Amarelo · processo natural · 1.250 m</p>
+        <ul class="notes rv">
+          <li><span>+</span>notas de chocolate amargo e cereja madura</li>
+          <li><span>+</span>finalização longa e adocicada</li>
+          <li><span>−</span>amargor residual removido</li>
+          <li><span>~</span>torra média, otimizada para coado</li>
+        </ul>
+        <div class="bars rv">
+          <div class="bar"><div><span class="mut">Foco</span><span data-count="9.1">9.1</span></div><s><i style="width:91%"></i></s></div>
+          <div class="bar"><div><span class="mut">Corpo</span><span data-count="7.4">7.4</span></div><s><i style="width:74%"></i></s></div>
+          <div class="bar"><div><span class="mut">Doçura</span><span data-count="8.2">8.2</span></div><s><i style="width:82%"></i></s></div>
+          <div class="bar"><div><span class="mut">Acidez</span><span data-count="5.6">5.6</span></div><s><i style="width:56%"></i></s></div>
+        </div>
+        <p class="small">Lote e notas de exemplo, troque pela ficha do seu café.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ATO 6: planos -->
+  <section id="planos" class="wrap band">
+    <div class="ph">
+      <h2 data-split>Escolha sua <em>build</em>.</h2>
+      <div class="tog" role="group" aria-label="Período de cobrança">
+        <button type="button" aria-pressed="true" data-bill="m">Mensal</button>
+        <button type="button" aria-pressed="false" data-bill="a">Anual · 15% off</button>
+      </div>
+    </div>
+    <div class="plans">
+      <article class="plan rv" data-price="49"><div class="hd"><span style="color:var(--acc)">LITE</span><span class="mut">1 café</span></div><div class="wt">250g</div><p>Um café de especialidade por mês. Ideal para quem toma sozinho.</p><div class="price"><strong>R$ 49</strong> <span class="mut per">/mês</span></div><button type="button" class="btn mag" aria-pressed="false">Selecionar Lite</button></article>
+      <article class="plan rv sel" data-price="89"><div class="hd"><span style="color:var(--acc)">PRO</span><span class="mut">recomendado</span></div><div class="wt">500g</div><p>Dois cafés por mês: um suave para o dia, um intenso para a madrugada.</p><div class="price"><strong>R$ 89</strong> <span class="mut per">/mês</span></div><button type="button" class="btn acc mag" aria-pressed="true">Pro selecionado ✓</button></article>
+      <article class="plan rv" data-price="159"><div class="hd"><span style="color:var(--acc)">MAX</span><span class="mut">microlotes</span></div><div class="wt">1kg</div><p>Microlotes raros, um lote surpresa e um item exclusivo para o seu setup.</p><div class="price"><strong>R$ 159</strong> <span class="mut per">/mês</span></div><button type="button" class="btn mag" aria-pressed="false">Selecionar Max</button></article>
+    </div>
+    <p class="small" style="text-align:center;margin-top:24px">Preços de exemplo.</p>
+  </section>
+
+  <section class="wrap band" style="padding-top:0">
+    <div class="faq">
+      <h2 data-split style="margin-bottom:40px">Perguntas frequentes</h2>
+      <details><summary>Posso pausar ou cancelar quando quiser?<span>+</span></summary><p>Sim. Pelo painel você pausa um mês, troca de plano ou cancela, sem multa.</p></details>
+      <details><summary>Vocês enviam o café moído?<span>+</span></summary><p>Você escolhe: grão inteiro ou moído para coado, prensa francesa ou espresso.</p></details>
+      <details><summary>Quando o café chega?<span>+</span></summary><p>A torra acontece na primeira semana do mês e o envio logo em seguida. O prazo depende da sua região.</p></details>
+      <details><summary>Dá para dar de presente?<span>+</span></summary><p>Dá. Escolha o plano, o número de meses e mande para o setup de alguém.</p></details>
+    </div>
+  </section>
+</main>
+
+<!-- ATO 7: fechamento -->
+<footer class="cta">
+  <img class="cta-cup" src="img/cup.jpg" alt="" aria-hidden="true">
+  <div class="cta-fade" aria-hidden="true"></div>
+  <div class="wrap cta-in">
+    <p class="big" data-split>Caffeine<br><em>as a Service.</em></p>
+    <div><a class="btn acc mag" href="#planos">Assinar agora</a></div>
+    <div class="foot"><span>© 2026 Caff.io</span><span>$ caffio --status → online</span></div>
+  </div>
+</footer>
+<div class="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,seg=(p,a,b)=>clamp((p-a)/(b-a));
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,easeIn=t=>t*t*t;
+const prog=el=>{const r=el.getBoundingClientRect();return clamp(-r.top/Math.max(1,r.height-innerHeight))};
+const mobile=()=>innerWidth<800;
+
+/* ---- palavras e revelações ---- */
+const splitWords=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);let i=0;
+  for(const n of ns){const f=document.createDocumentFragment();for(const part of n.textContent.split(/(\s+)/)){if(!part)continue;if(/^\s+$/.test(part)){f.append(part);continue}
+    const a=document.createElement('span'),b=document.createElement('span');a.className='w';b.className='wi';b.style.setProperty('--i',i++);b.textContent=part;a.append(b);f.append(a)}n.replaceWith(f)}};
+for(const el of $$('[data-split]'))splitWords(el);
+const manif=$('#manif');const mw=manif.textContent.trim().split(/\s+/);manif.innerHTML=mw.map(w=>'<span>'+w.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>').join(' ');const mws=$$('span',manif);
+const counted=new WeakSet();
+const io=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const el=e.target;el.classList.add('shown');io.unobserve(el);
+  for(const c of $$('[data-count]',el)){if(counted.has(c))continue;counted.add(c);const v=+c.dataset.count,t0=performance.now();const tick=now=>{const k=reduce?1:clamp((now-t0)/1600);c.textContent=(v*(1-Math.pow(1-k,4))).toFixed(1);if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}}},{rootMargin:'0px 0px -12% 0px'});
+const watch=()=>{for(const el of $$('[data-split]:not(h1),.rv:not(.hero-copy .rv)'))io.observe(el)};
+
+/* ---- ato 0: boot ---- */
+const boot=$('#boot'),pct=$('#boot-pct'),bar=$('#boot-bar i'),imgs=$$('img'),t0=performance.now();let done=0,booted=false;
+const finish=()=>{if(booted)return;booted=true;setTimeout(()=>{boot.classList.add('off');boot.setAttribute('aria-hidden','true');startHero()},reduce?0:Math.max(0,1500-(performance.now()-t0)))};
+const upd=()=>{const v=Math.round(done/imgs.length*100);pct.textContent=v+'%';bar.style.width=v+'%';if(done>=imgs.length)finish()};
+for(const im of imgs){if(im.complete)done++;else{im.addEventListener('load',()=>{done++;upd()},{once:true});im.addEventListener('error',()=>{done++;upd()},{once:true})}}
+upd();setTimeout(finish,6000);
+
+/* ---- editor digitando ---- */
+function startHero(){
+  $('#act1 h1').classList.add('shown');
+  $$('.hero-copy .rv').forEach((el,i)=>setTimeout(()=>el.classList.add('shown'),350+i*130));
+  watch();
+  const code=$('#code'),build=$('#build');if(reduce||!code.offsetParent)return;
+  const html=code.innerHTML,txt=code.textContent;code.textContent='';build.textContent='○ compilando…';let k=0;
+  setTimeout(function step(){k+=1+(Math.random()<.3?1:0);code.textContent=txt.slice(0,k);code.insertAdjacentHTML('beforeend','<span class="caret">▍</span>');
+    if(k<txt.length)setTimeout(step,txt[k]==='\n'?140:28);else{code.innerHTML=html+'<span class="caret">▍</span>';build.textContent='✓ build ok';build.style.color='var(--acc)'}},900);
+}
+
+/* ---- planos ---- */
+let annual=false;const toast=$('.toast');let tt;
+const say=m=>{toast.textContent=m;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2600)};
+const paint=()=>{for(const p of $$('.plan')){const m=+p.dataset.price;$('strong',p).textContent='R$ '+(annual?Math.round(m*.85):m);$('.per',p).textContent=annual?'/mês, no plano anual':'/mês'}};
+for(const b of $$('[data-bill]'))b.addEventListener('click',()=>{annual=b.dataset.bill==='a';for(const x of $$('[data-bill]'))x.setAttribute('aria-pressed',String(x===b));paint()});
+const nm=s=>s.charAt(0)+s.slice(1).toLowerCase();
+for(const p of $$('.plan')){const b=$('button',p),n=$('.hd span',p).textContent;b.addEventListener('click',()=>{
+  if(p.classList.contains('sel')){say('Protótipo: o checkout ainda não está conectado.');return}
+  for(const q of $$('.plan')){const qb=$('button',q),qn=$('.hd span',q).textContent,on=q===p;q.classList.toggle('sel',on);qb.classList.toggle('acc',on);qb.setAttribute('aria-pressed',String(on));qb.textContent=on?nm(qn)+' selecionado ✓':'Selecionar '+nm(qn)}
+  say('Plano '+nm(n)+' selecionado.')})}
+
+/* ---- scroll suave ---- */
+let lenis=null;
+if(window.Lenis&&!reduce){lenis=new Lenis({lerp:.085});const raf=t=>{lenis.raf(t);requestAnimationFrame(raf)};requestAnimationFrame(raf)}
+for(const a of $$('a[href^="#"]'))a.addEventListener('click',e=>{const t=$(a.getAttribute('href'));if(!t)return;e.preventDefault();const y=a.getAttribute('href')==='#top'?0:t.getBoundingClientRect().top+scrollY-40;lenis?lenis.scrollTo(y,{duration:1.8}):scrollTo({top:y,behavior:reduce?'auto':'smooth'})});
+
+/* ---- elementos das cenas ---- */
+const act1=$('#act1'),cup=$('#cup'),copy=$('.hero-copy'),surf=$('.surface'),man=$('.manif'),hint=$('.hint');
+const mkBeans=(host,n,cls,big)=>{const out=[];for(let i=0;i<n;i++){const im=new Image();im.src='img/b'+[1,2,3,5][i%4]+'.webp';im.alt='';im.className=cls;const deep=Math.random()<.4;
+  const w=deep?(big?120:90)+Math.random()*70:(big?60:46)+Math.random()*40;im.style.setProperty('--w',w+'px');im.style.setProperty('--b',(deep?3+Math.random()*4:0)+'px');host.append(im);
+  out.push({im,x:Math.random(),y:Math.random(),d:deep?1.6:.8,r:Math.random()*360,sp:(Math.random()-.5)*50,ph:Math.random()*6,v:.6+Math.random()*.8,dir:Math.random()<.5?-1:1})}return out};
+const fl=mkBeans($('#floaters'),7,'fl',true);
+fl.forEach((f,i)=>{f.x=[.93,.8,.97,.58,.86,.03,.66][i];f.y=[.16,.84,.56,.07,.36,.94,.9][i]});
+const falls=mkBeans($('#falls'),10,'fall',false);
+const steam=$('#steam'),sx=steam.getContext('2d');
+const spr=document.createElement('canvas');spr.width=spr.height=128;{const g=spr.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(235,235,230,.07)');gr.addColorStop(.5,'rgba(235,235,230,.025)');gr.addColorStop(1,'rgba(235,235,230,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)}
+const puffs=[];
+const an=$('#anatomia'),abean=$('#abean'),abw=$('.abw'),lbls=$$('.lbl'),paths=$$('#lines path'),dots=$$('#lines circle');
+const PTS=[[.56,.4],[.3,.24],[.64,.74],[.2,.62]],TH=[.12,.3,.48,.66];
+const como=$('#como'),track=$('.track'),mbg=$('.mbg'),steps=$$('.step');
+const rel=$('#release'),rbs=$$('.rb');
+const cursor=$('.cursor');let cx=-100,cy=-100,tcx=-100,tcy=-100;
+
+let W=0,H=0,dpr=1;
+const size=()=>{W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);steam.width=W*dpr;steam.height=H*dpr;
+  como.style.height=mobile()?'auto':(track.scrollWidth-W+H*1.25)+'px'};
+size();addEventListener('resize',size);addEventListener('load',size);
+
+let mx=0,my=0,tmx=0,tmy=0;
+addEventListener('pointermove',e=>{tmx=e.clientX/W-.5;tmy=e.clientY/H-.5;tcx=e.clientX;tcy=e.clientY;cursor.style.opacity=1});
+if(matchMedia('(pointer:fine)').matches&&!reduce){for(const el of $$('a,button,summary')){el.addEventListener('pointerenter',()=>cursor.classList.add('big'));el.addEventListener('pointerleave',()=>cursor.classList.remove('big'))}
+  for(const b of $$('.mag')){b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();b.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.25}px,${(e.clientY-r.top-r.height/2)*.35}px)`});b.addEventListener('pointerleave',()=>{b.style.transform=''})}}
+else cursor.style.display='none';
+
+let last=performance.now();
+const loop=now=>{const dt=Math.min((now-last)/1000,.05),t=reduce?0:now/1000;last=now;const m=mobile();
+  mx+=(tmx-mx)*.06;my+=(tmy-my)*.06;cx+=(tcx-cx)*.25;cy+=(tcy-cy)*.25;cursor.style.transform=`translate(${cx}px,${cy}px)`;
+
+  /* ATO 1-2 */
+  const r1=act1.getBoundingClientRect();
+  if(r1.bottom>0&&r1.top<H){const p=prog(act1);
+    const IW=3200,IH=1793,SX=.496,SY=.449;const k0=Math.max(W/IW,H/IH)*(m?1.35:1.06),z=easeIn(seg(p,.06,.7)),k=k0*lerp(1,6,z),mv=ease(seg(p,.06,.6));
+    const px=lerp(W*(m?.5:.64),W/2,mv)+mx*-14*(1-z),py=lerp(H*(m?.7:.6),H/2,mv)+my*-10*(1-z);
+    cup.style.transform=`translate(${px-SX*IW*k}px,${py-SY*IH*k}px) scale(${k})`;
+    const co=1-seg(p,.03,.2);copy.style.opacity=co;copy.style.transform=`translateY(${-70*seg(p,.03,.2)}px)`;copy.style.pointerEvents=co<.2?'none':'';copy.style.visibility=co<=0?'hidden':'visible';
+    hint.style.opacity=1-seg(p,0,.04);
+    surf.style.opacity=seg(p,.42,.62);
+    man.style.opacity=seg(p,.55,.62);const mp=seg(p,.6,.94);mws.forEach((s,i)=>{s.style.opacity=.14+.86*clamp(mp*(mws.length+3)-i)});
+    const fo=1-seg(p,.28,.5);
+    for(const f of fl){const fy=m?.52+f.y*.48:f.y,ix=W*f.x+(f.x-.5)*W*.9*z*f.d+mx*-36*f.d,iy=H*fy+Math.sin(t*f.v+f.ph)*12-p*H*.6*f.d+my*-24*f.d;
+      f.im.style.opacity=fo;f.im.style.transform=`translate(${ix-f.im.offsetWidth/2}px,${iy-f.im.offsetHeight/2}px) rotate(${f.r+t*f.sp*.4+p*120*f.dir}deg) scale(${(m?.6:1)*(1+z*1.5*f.d)})`}
+    const so=1-seg(p,.3,.5);sx.setTransform(dpr,0,0,dpr,0,0);sx.clearRect(0,0,W,H);
+    if(so>0){const cw=.24*IW*k,ex=px,ey=py-.01*IH*k;
+      if(!reduce&&puffs.length<120&&Math.random()<.7)puffs.push({x:ex+(Math.random()-.5)*cw*.7,y:ey+(Math.random()-.5)*cw*.06,vx:(Math.random()-.5)*.25,vy:-(.35+Math.random()*.5)*(k/k0),life:0,max:3+Math.random()*2.5,r:cw*(.05+Math.random()*.06),ph:Math.random()*6});
+      sx.globalCompositeOperation='screen';
+      for(let j=puffs.length-1;j>=0;j--){const q=puffs[j];q.life+=dt;if(q.life>q.max){puffs.splice(j,1);continue}const lt=q.life/q.max;
+        q.x+=q.vx+Math.sin(q.life*1.6+q.ph)*.45+mx*1.2;q.y+=q.vy*60*dt;const rr=q.r*(1+lt*2.2);
+        sx.globalAlpha=so*Math.sin(lt*Math.PI);sx.drawImage(spr,q.x-rr,q.y-rr,rr*2,rr*2)}
+      sx.globalAlpha=1}
+  }
+
+  /* ATO 3 */
+  const r3=an.getBoundingClientRect();
+  if(r3.bottom>0&&r3.top<H){const am=innerWidth<1000,p=am?.5:prog(an),rot=am?-8:lerp(-26,8,ease(p)),sc=am?1:lerp(.84,1.05,ease(p));
+    abean.style.transform=`rotate(${rot+mx*4}deg) scale(${sc})`;
+    if(am){lbls.forEach(l=>l.classList.add('on'))}
+    else{const st=an.querySelector('.sticky').getBoundingClientRect(),br=abw.getBoundingClientRect(),bw=br.width,bh=br.height,ccx=br.left-st.left+bw/2,ccy=br.top-st.top+bh/2,a=(rot+mx*4)*Math.PI/180;
+      lbls.forEach((l,i)=>{const lp=seg(p,TH[i],TH[i]+.12);l.classList.toggle('on',lp>0);
+        const lx=(PTS[i][0]-.5)*bw*sc,ly=(PTS[i][1]-.5)*bh*sc,qx=ccx+lx*Math.cos(a)-ly*Math.sin(a),qy=ccy+lx*Math.sin(a)+ly*Math.cos(a);
+        const lr=l.getBoundingClientRect(),right=l.classList.contains('l1')||l.classList.contains('l3'),axx=right?lr.left-st.left-14:lr.right-st.left+14,ayy=lr.top-st.top+9,ex=axx+(right?-36:36);
+        paths[i].setAttribute('d',`M${qx},${qy} L${ex},${ayy} L${axx},${ayy}`);paths[i].style.strokeDashoffset=1-lp;
+        dots[i].setAttribute('cx',qx);dots[i].setAttribute('cy',qy);dots[i].style.opacity=lp>0?1:0})}
+  }
+
+  /* ATO 4 */
+  const r4=como.getBoundingClientRect();
+  if(r4.bottom>0&&r4.top<H){const p=prog(como);
+    if(!m){track.style.transform=`translateX(${-ease(seg(p,.05,.95))*(track.scrollWidth-W)}px)`;
+      for(const f of falls){const yy=(((p*3.2*f.v+f.y)%1.3)-.15)*H;f.im.style.transform=`translate(${f.x*W+mx*-20*f.d}px,${yy}px) rotate(${f.r+p*540*f.dir}deg)`}}
+    mbg.style.transform=`scale(${1+p*.12}) translateX(${-p*30}px)`;
+    for(const s of steps){const r=s.getBoundingClientRect();s.classList.toggle('on',m?r.top<H*.8:r.left+r.width/2<W*.82)}
+  }
+
+  /* ATO 5 */
+  const r5=rel.getBoundingClientRect();
+  document.documentElement.classList.toggle('light',r5.top<H*.55&&r5.bottom>H*.45);
+  if(r5.bottom>0&&r5.top<H){const off=(r5.top+r5.height/2-H/2);rbs.forEach((b,i)=>{const d=+b.dataset.d;b.style.transform=`translateY(${off*-.18*d+Math.sin(t*.8+i)*8}px) rotate(${off*.03*d+i*25}deg)`})}
+
+  requestAnimationFrame(loop)};
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
