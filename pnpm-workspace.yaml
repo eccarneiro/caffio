@@ -1,6 +1,10 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+# Versões do Vite+ (apps/web). O `vite` é o núcleo do Vite+ publicado com outro nome.
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vite-plus: 1.8.0
 allowBuilds:
   '@prisma/engines': true
   '@swc/core': true
