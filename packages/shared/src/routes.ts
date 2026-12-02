@@ -16,6 +16,8 @@ export const webRoutes = {
   twoFactorSetup: '/auth/2fa/configurar',
   account: '/conta',
   accountSecurity: '/conta/seguranca',
+  accountTaste: '/conta/paladar',
+  accountTasteQuiz: '/conta/paladar/questionario',
   admin: '/admin',
   /** Questionário de paladar: público, sem login, e aberto também pela landing. */
   tasteQuiz: '/descubra-seu-cafe',

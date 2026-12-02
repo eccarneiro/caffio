@@ -69,7 +69,7 @@ export class AuthController {
   async signup(
     @Body(new ZodValidationPipe(signupRequestSchema)) body: SignupRequest,
   ): Promise<MessageResponse> {
-    await this.auth.signup(body.email, body.password);
+    await this.auth.signup(body.email, body.password, body.taste);
     return { message: CHECK_INBOX };
   }
 

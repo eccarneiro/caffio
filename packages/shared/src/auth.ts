@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { roleSchema } from './domain.js';
+import { tasteProfileInputSchema } from './taste/api.js';
 
 /** E-mail normalizado: sem espaços nas pontas e em minúsculas. É assim que ele é gravado. */
 export const emailSchema = z
@@ -37,7 +38,12 @@ export const recoveryCodeSchema = z
   .toLowerCase()
   .regex(/^[a-z2-7]{5}-[a-z2-7]{5}$/, 'Código de recuperação inválido.');
 
-export const signupRequestSchema = z.object({ email: emailSchema, password: passwordSchema });
+export const signupRequestSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+  /** Perfil de paladar respondido antes do cadastro, para já nascer vinculado à conta. */
+  taste: tasteProfileInputSchema.optional(),
+});
 export type SignupRequest = z.infer<typeof signupRequestSchema>;
 
 export const loginRequestSchema = z.object({

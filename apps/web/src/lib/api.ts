@@ -144,4 +144,6 @@ export const api = {
     request('GET', path, signal ? { schema, signal } : { schema }),
   post: <S extends z.ZodType | undefined = undefined>(path: string, body?: unknown, schema?: S) =>
     request<S>('POST', path, { body, schema } as RequestOptions<S>),
+  put: <S extends z.ZodType | undefined = undefined>(path: string, body?: unknown, schema?: S) =>
+    request<S>('PUT', path, { body, schema } as RequestOptions<S>),
 };

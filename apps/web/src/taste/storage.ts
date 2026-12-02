@@ -42,6 +42,12 @@ export function saveTasteResult(result: TasteResult): void {
   write(DRAFT_KEY, null);
 }
 
+/** Apaga resultado e rascunho: usado depois que o perfil passa a morar na conta. */
+export function clearTasteResult(): void {
+  write(RESULT_KEY, null);
+  write(DRAFT_KEY, null);
+}
+
 export function loadTasteDraft(): TasteDraft {
   const parsed = draftSchema.safeParse(read(DRAFT_KEY));
   return parsed.success ? parsed.data : {};

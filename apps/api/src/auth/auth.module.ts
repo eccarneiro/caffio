@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { RateLimitGuard } from '../common/rate-limit/rate-limit.guard.js';
 import { EmailModule } from '../email/email.module.js';
+import { TasteModule } from '../taste/taste.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { CsrfGuard } from './csrf.guard.js';
@@ -17,7 +18,7 @@ import { TwoFactorService } from './two-factor.service.js';
  * Como são globais, toda rota nova já nasce protegida; as exceções usam decorators.
  */
 @Module({
-  imports: [EmailModule],
+  imports: [EmailModule, TasteModule],
   controllers: [AuthController, TwoFactorController],
   providers: [
     AuthService,
