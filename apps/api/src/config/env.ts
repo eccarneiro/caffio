@@ -10,6 +10,13 @@ export const envSchema = z.object({
   WEB_ORIGIN: z.url({ protocol: /^https?$/ }).default('http://localhost:5173'),
   /** Quantos proxies confiáveis existem na frente da API (0 = nenhum). Define o IP real do cliente. */
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+  /** Chave AES-256 (32 bytes em base64) que cifra os segredos TOTP no banco. */
+  TOTP_ENCRYPTION_KEY: z
+    .string()
+    .refine((value) => Buffer.from(value, 'base64').length === 32, 'deve ter 32 bytes em base64'),
+  /** Servidor SMTP. Mailpit em desenvolvimento; Resend ou SES em produção. */
+  SMTP_URL: z.url({ protocol: /^smtps?$/ }),
+  EMAIL_FROM: z.string().min(3).default('Caff.io <nao-responda@caff.io>'),
 });
 
 export type Env = z.infer<typeof envSchema>;

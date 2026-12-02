@@ -1,6 +1,7 @@
 import { Controller, Get, Inject, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import type { Redis } from 'ioredis';
+import { Public } from '../auth/decorators.js';
 import { PrismaService } from '../infra/prisma/prisma.service.js';
 import { REDIS } from '../infra/redis/redis.module.js';
 
@@ -30,6 +31,7 @@ async function check(probe: () => Promise<unknown>): Promise<CheckStatus> {
   }
 }
 
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(

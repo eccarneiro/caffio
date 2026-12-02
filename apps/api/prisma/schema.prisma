@@ -16,14 +16,59 @@ enum Role {
   ADMIN
 }
 
-/// Conta de acesso. Credenciais, perfil e 2FA entram na fase 2.
-/// O e-mail é sempre gravado em minúsculas pela aplicação.
+enum AuthTokenType {
+  EMAIL_VERIFICATION
+  MAGIC_LINK
+  PASSWORD_RESET
+}
+
+/// Conta de acesso. O e-mail é sempre gravado em minúsculas pela aplicação.
 model User {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  email     String   @unique
-  role      Role     @default(CLIENTE)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id              String    @id @default(uuid(7)) @db.Uuid
+  email           String    @unique
+  role            Role      @default(CLIENTE)
+  /// Hash argon2id. Nulo para quem só entra por link mágico.
+  passwordHash    String?   @map("password_hash")
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  /// Segredo TOTP cifrado com AES-256-GCM (chave em TOTP_ENCRYPTION_KEY).
+  totpSecretEnc   String?   @map("totp_secret_enc")
+  totpEnabledAt   DateTime? @map("totp_enabled_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  authTokens    AuthToken[]
+  recoveryCodes RecoveryCode[]
 
   @@map("users")
+}
+
+/// Token de uso único enviado por e-mail. Só o hash SHA-256 é gravado.
+model AuthToken {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  userId    String        @map("user_id") @db.Uuid
+  type      AuthTokenType
+  tokenHash String        @unique @map("token_hash")
+  expiresAt DateTime      @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime?     @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@index([expiresAt])
+  @@map("auth_tokens")
+}
+
+/// Código de recuperação do 2FA, de uso único. Só o hash SHA-256 é gravado.
+model RecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @unique @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("recovery_codes")
 }

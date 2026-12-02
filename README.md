@@ -25,6 +25,7 @@ Para desenvolver a API com recarga automática, suba só a infra e rode os proce
 ```bash
 pnpm infra:up
 pnpm db:migrate
+pnpm db:seed         # contas de teste: cliente@, operador@ e admin@caffio.dev (senha caffio-dev-123)
 pnpm dev:api        # e, em outro terminal, pnpm dev:worker
 ```
 
