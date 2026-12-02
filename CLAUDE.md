@@ -21,6 +21,7 @@ O repositório é um **monorepo pnpm**. A landing vive em `apps/landing/` e o si
 5. **Versão atual:** a página virou uma história em atos (boot → xícara → mergulho → anatomia → como funciona → release → planos → fechamento). O grão só aparece onde tem propósito.
 6. A xícara foi trocada por uma imagem melhor e ampliada 4x com Real-ESRGAN. Um recorte de grão com defeito (`b4`) foi removido.
 7. O dono decidiu construir o sistema completo (assinatura, painel, admin, perfil de paladar). O repositório virou monorepo e a landing foi movida para `apps/landing/` sem mudar nada.
+8. Fase 4 do sistema: a landing ganhou o CTA "Descubra seu café" (no hero, no lugar de "Conhecer o grão", e no fechamento) e o ato 5 passou a falar em "Releases do mês", um por perfil de paladar. Design e animações não mudaram.
 
 ## Design
 
@@ -234,6 +235,26 @@ Objetivo: nunca mandar um café frutado e cítrico para quem gosta de achocolata
 - **A pontuação e a alocação ficam em `packages/shared`**, como funções puras, com testes unitários cobrindo empate, lote esgotado, exclusão total e perfil Explorador.
 - A landing passa a falar em **"releases do mês"** (um por perfil), mantendo o design atual.
 
+#### Motor de paladar (`packages/shared/src/taste`), entregue na fase 4
+
+- **Vetor** (`vector.ts`): `acidity`, `body`, `sweetness` e `flavors` (uma nota por família: `CHOCOLATE`, `CARAMELO`, `CASTANHAS`, `FRUTAS_VERMELHAS`, `CITRICOS`, `FLORAL`), tudo de 0 a 10. Perfil de assinante e ficha de lote usam o mesmo formato. `tasteDistance` é euclidiana ponderada (acidez 1,5; corpo 1,2; doçura 0,8; sabores 1) e `tasteMatch` devolve 0 a 100 para a interface.
+- **Questionário** (`quiz.ts`): 7 respostas em `tasteAnswersSchema`. `TASTE_QUIZ_VERSION` sobe quando uma pergunta muda de sentido; resultado guardado com outra versão é descartado.
+- **Perfil** (`profile.ts`): `buildTasteResult(respostas)` devolve perfil, vetor, moagem e plano sugeridos. Quem responde "me surpreenda" é **Explorador**, seja qual for o gosto; os demais ficam com o vetor de referência mais próximo (`PROFILE_ARCHETYPES`). Moagem vem do método de preparo; plano vem das xícaras por dia (cerca de 10 g por xícara).
+- **Alocação** (`allocation.ts`): `allocateCycle(assinantes, lotes)` é pura e determinística. Atende por `priority` (menor primeiro; a fase 9 decide o que vira prioridade, a sugestão é a antiguidade da assinatura), um assinante por vez, consumindo estoque. Cada um recebe lotes diferentes na ordem de `rankLots` e, se faltar lote diferente, repete o melhor (`REPETIDO`).
+- **Empate**: distância igual → ganha o lote escolhido para o perfil da pessoa → depois o menor id.
+- **Exclusões**: um lote "tem" um sabor quando a nota chega a `EXCLUSION_THRESHOLD` (6). Lote excluído nunca é enviado: se as exclusões barram tudo, o resultado sai com `issue: 'EXCLUSAO_TOTAL'` e a decisão fica com o admin. Estoque insuficiente sai como `SEM_ESTOQUE`, com `missing`.
+- **Explorador**: recebe primeiro o que não recebeu nos últimos ciclos (`recentLotIds`), depois o lote Explorador do ciclo, e só então o mais próximo do gosto. As exclusões valem para ele também.
+- **`COFFEES_PER_PLAN`**: Lite 1, Pro 2 e **Max 4, provisório** (1 kg em pacotes de 250 g), até o dono decidir.
+- O recálculo do vetor pelo feedback pós-entrega fica para a fase 12.
+
+#### Questionário no web, entregue na fase 4
+
+- Rotas públicas `/descubra-seu-cafe` e `/descubra-seu-cafe/resultado` (`webRoutes.tasteQuiz` e `tasteResult`), sem login e sem nenhuma chamada à API.
+- Textos das perguntas e dos perfis em `apps/web/src/taste/content.ts`; a lógica é toda do shared.
+- O resultado fica no `localStorage` (`caffio.paladar`) e o progresso em `caffio.paladar.rascunho`. Tudo que é lido de lá passa pelo schema (`src/taste/storage.ts`). O vínculo com a conta entra na fase 5.
+- Plano e moagem são editáveis na tela de resultado; "Ajustar respostas" reabre o questionário preenchido.
+- **Landing**: os links para o app levam `data-app="/caminho"`. O `href` do HTML aponta para `https://app.caff.io` (**domínio provisório**, a confirmar junto com o registro do caff.io) e um trecho do script troca para `http://localhost:5173` quando a landing roda local.
+
 ### Modelo de dados (planejado)
 
 - **Identidade**: `User`, `AuthToken`, `CustomerProfile`, `Address`, `Consent` (só inserção).
@@ -251,8 +272,8 @@ Objetivo: nunca mandar um café frutado e cítrico para quem gosta de achocolata
 | 0      | Monorepo, tooling, CI, Compose                                                | Concluída |
 | 1      | Base da API                                                                   | Concluída |
 | 2      | Autenticação                                                                  | Concluída |
-| 3      | Base do web                                                                   | PR aberto |
-| 4      | Paladar I: motor e questionário (inclui o CTA e "releases do mês" na landing) |           |
+| 3      | Base do web                                                                   | Concluída |
+| 4      | Paladar I: motor e questionário (inclui o CTA e "releases do mês" na landing) | PR aberto |
 | 5      | Paladar II: persistência e vínculo no cadastro                                |           |
 | 6      | Assinatura com gateway falso (faturas e pagamentos completos)                 |           |
 | 7      | Painel do cliente                                                             |           |
@@ -269,7 +290,8 @@ Objetivo: nunca mandar um café frutado e cítrico para quem gosta de achocolata
 ### Pendências que o dono ainda precisa decidir
 
 - **NF-e**: enviar mercadoria como empresa exige nota fiscal e nenhuma integração escolhida emite. Falta escolher um emissor.
-- **Plano Max**: quantos cafés entram na alocação (o Pro são 2).
+- **Plano Max**: quantos cafés entram na alocação (o Pro são 2). O código usa 4, provisório, em `COFFEES_PER_PLAN`.
+- **Endereço do app em produção**: a landing aponta para `https://app.caff.io`, provisório.
 - Plano anual: à vista ou parcelado, e a regra de reembolso no cancelamento.
 - Pausar e pular: limite de meses.
 - CNPJ, domínio e verificação da empresa na Meta: têm prazo externo, vale iniciar cedo.

@@ -189,7 +189,7 @@ details[open] summary span{transform:rotate(45deg)}details p{margin:14px 0 0;col
         <p class="lead rv">Café especial para quem transforma cafeína em combustível para grandes ideias. Torrado sob demanda, na sua porta todo mês.</p>
         <div class="ctas rv">
           <a class="btn acc mag" href="#planos">Escolher meu plano</a>
-          <a class="btn mag" href="#anatomia">Conhecer o grão</a>
+          <a class="btn mag" href="https://app.caff.io/descubra-seu-cafe" data-app="/descubra-seu-cafe">Descubra seu café</a>
         </div>
         <div class="ed rv" role="img" aria-label="Editor de código: caffio.brew com plano pro e moagem v60, depois deploy">
           <div class="ed-top"><i></i><i></i><i></i><span style="margin-left:8px">brew.ts</span></div>
@@ -259,7 +259,7 @@ details[open] summary span{transform:rotate(45deg)}details p{margin:14px 0 0;col
         <img class="rb" data-d=".6" src="img/b1.webp" alt="" style="width:26%;left:6%;top:62%;filter:blur(2px) drop-shadow(0 20px 20px var(--shadow))">
       </div>
       <div class="rel-c">
-        <span class="mono" style="font-size:13px;color:var(--acc)">Release 2026.12 · patch notes</span>
+        <span class="mono" style="font-size:13px;color:var(--acc)">Releases do mês · 2026.12</span>
         <h2 data-split>Mantiqueira Natural</h2>
         <p class="mut" style="margin:0">Sul de Minas · Catuaí Amarelo · processo natural · 1.250 m</p>
         <ul class="notes rv">
@@ -274,6 +274,7 @@ details[open] summary span{transform:rotate(45deg)}details p{margin:14px 0 0;col
           <div class="bar"><div><span class="mut">Doçura</span><span data-count="8.2">8.2</span></div><s><i style="width:82%"></i></s></div>
           <div class="bar"><div><span class="mut">Acidez</span><span data-count="5.6">5.6</span></div><s><i style="width:56%"></i></s></div>
         </div>
+        <p class="mut" style="margin:0">Todo mês sai um release para cada perfil de paladar: Clássico, Equilibrado, Frutado e Explorador. Este é o do Equilibrado. <a href="https://app.caff.io/descubra-seu-cafe" data-app="/descubra-seu-cafe" style="color:var(--acc)">Descubra o seu</a></p>
         <p class="small">Lote e notas de exemplo, troque pela ficha do seu café.</p>
       </div>
     </div>
@@ -313,7 +314,7 @@ details[open] summary span{transform:rotate(45deg)}details p{margin:14px 0 0;col
   <div class="cta-fade" aria-hidden="true"></div>
   <div class="wrap cta-in">
     <p class="big" data-split>Caffeine<br><em>as a Service.</em></p>
-    <div><a class="btn acc mag" href="#planos">Assinar agora</a></div>
+    <div class="ctas"><a class="btn acc mag" href="#planos">Assinar agora</a><a class="btn mag" href="https://app.caff.io/descubra-seu-cafe" data-app="/descubra-seu-cafe">Descubra seu café</a></div>
     <div class="foot"><span>© 2026 Caff.io</span><span>$ caffio --status → online</span></div>
   </div>
 </footer>
@@ -328,6 +329,8 @@ const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,seg=(
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,easeIn=t=>t*t*t;
 const prog=el=>{const r=el.getBoundingClientRect();return clamp(-r.top/Math.max(1,r.height-innerHeight))};
 const mobile=()=>innerWidth<800;
+/* Links para o app: o href do HTML aponta para produção; rodando local, vão para o app local. */
+if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))for(const a of $$('a[data-app]'))a.href='http://localhost:5173'+a.dataset.app;
 
 /* ---- palavras e revelações ---- */
 const splitWords=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);let i=0;

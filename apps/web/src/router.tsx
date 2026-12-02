@@ -11,6 +11,8 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SecurityPage } from './pages/SecurityPage';
 import { SignupPage } from './pages/SignupPage';
+import { TasteQuizPage } from './pages/TasteQuizPage';
+import { TasteResultPage } from './pages/TasteResultPage';
 import { TokenSignInPage } from './pages/TokenSignInPage';
 import { TwoFactorPage } from './pages/TwoFactorPage';
 import { TwoFactorSetupPage } from './pages/TwoFactorSetupPage';
@@ -29,6 +31,9 @@ export const routes: RouteObject[] = [
       { path: webRoutes.forgotPassword, element: <ForgotPasswordPage /> },
     ],
   },
+  // Questionário de paladar: público, com ou sem sessão.
+  { path: webRoutes.tasteQuiz, element: <TasteQuizPage /> },
+  { path: webRoutes.tasteResult, element: <TasteResultPage /> },
   // Links de e-mail funcionam com ou sem sessão aberta.
   { path: webRoutes.verifyEmail, element: <TokenSignInPage kind="verifyEmail" /> },
   { path: webRoutes.magicLink, element: <TokenSignInPage kind="magicLink" /> },

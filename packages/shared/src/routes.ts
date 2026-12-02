@@ -17,6 +17,9 @@ export const webRoutes = {
   account: '/conta',
   accountSecurity: '/conta/seguranca',
   admin: '/admin',
+  /** Questionário de paladar: público, sem login, e aberto também pela landing. */
+  tasteQuiz: '/descubra-seu-cafe',
+  tasteResult: '/descubra-seu-cafe/resultado',
 } as const;
 
 /** Página inicial de cada papel depois do login. */
