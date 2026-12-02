@@ -79,6 +79,14 @@ export class Browser {
       .set(CSRF_HEADER, this.csrfToken)
       .send(body);
   }
+
+  put(path: string, body: object = {}) {
+    return this.agent
+      .put(`/api${path}`)
+      .set('origin', ORIGIN)
+      .set(CSRF_HEADER, this.csrfToken)
+      .send(body);
+  }
 }
 
 export interface Stack {

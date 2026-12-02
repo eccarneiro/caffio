@@ -255,6 +255,18 @@ Objetivo: nunca mandar um café frutado e cítrico para quem gosta de achocolata
 - Plano e moagem são editáveis na tela de resultado; "Ajustar respostas" reabre o questionário preenchido.
 - **Landing**: os links para o app levam `data-app="/caminho"`. O `href` do HTML aponta para `https://app.caff.io` (**domínio provisório**, a confirmar junto com o registro do caff.io) e um trecho do script troca para `http://localhost:5173` quando a landing roda local.
 
+#### Persistência do paladar (`apps/api/src/taste`), entregue na fase 5
+
+- **Rotas** (todas exigem sessão; não há parâmetro de usuário, cada um só mexe no seu): `GET /api/taste-profile` devolve `{ profile | null, exclusions }`; `PUT /api/taste-profile` recebe `{ version, answers, grind?, plan? }`; `PUT /api/taste-profile/exclusions` substitui a lista inteira.
+- **A API nunca aceita perfil ou vetor do cliente**: recalcula tudo com `buildTasteResult` a partir das respostas.
+- **`TasteProfile` é só inserção**: cada mudança grava uma revisão (`revision`, única por usuário) e o perfil atual é a de maior número. `source` diz se veio do `QUESTIONARIO` ou de uma `EDICAO` de moagem ou plano. Gravar o mesmo conteúdo não gera revisão. Ao comparar JSON vindo do banco, ordene as chaves: o `jsonb` não preserva a ordem.
+- **`TasteExclusion`**: uma linha por sabor excluído. Não depende de ter respondido o questionário.
+- **Vínculo no cadastro**: o `POST /api/auth/signup` aceita `taste` opcional e grava o perfil na mesma transação da conta. Assim ele chega mesmo quando a pessoa confirma o e-mail em outro aparelho. O recadastro de conta não confirmada apaga o perfil e as exclusões do pedido anterior; cadastro com e-mail já confirmado descarta o `taste` em silêncio.
+- **Sincronização no web** (`useTasteSync`, em `src/taste/api.ts`, chamado pelo `AppLayout`): quem entra com um resultado guardado no navegador e sem perfil na conta tem o resultado gravado; se a conta já tem perfil, o da conta vale. Nos dois casos o `localStorage` é limpo depois.
+- **Telas**: `/conta/paladar` (perfil, plano e moagem, "nunca me envie") e `/conta/paladar/questionario` (o mesmo `TasteQuizForm` do questionário público, gravando direto na conta).
+- **Quando o questionário mudar** (`TASTE_QUIZ_VERSION`): as revisões antigas guardam `quizVersion`, mas `toSaved` valida as respostas com o schema atual. Subir a versão exige decidir o que fazer com os perfis antigos (migrar ou pedir para refazer) no mesmo PR.
+- O enum `PlanCode` do banco (LITE, PRO, MAX) é o mesmo código que o catálogo de planos vai usar na fase 6.
+
 ### Modelo de dados (planejado)
 
 - **Identidade**: `User`, `AuthToken`, `CustomerProfile`, `Address`, `Consent` (só inserção).
@@ -273,8 +285,8 @@ Objetivo: nunca mandar um café frutado e cítrico para quem gosta de achocolata
 | 1      | Base da API                                                                   | Concluída |
 | 2      | Autenticação                                                                  | Concluída |
 | 3      | Base do web                                                                   | Concluída |
-| 4      | Paladar I: motor e questionário (inclui o CTA e "releases do mês" na landing) | PR aberto |
-| 5      | Paladar II: persistência e vínculo no cadastro                                |           |
+| 4      | Paladar I: motor e questionário (inclui o CTA e "releases do mês" na landing) | Concluída |
+| 5      | Paladar II: persistência e vínculo no cadastro                                | PR aberto |
 | 6      | Assinatura com gateway falso (faturas e pagamentos completos)                 |           |
 | 7      | Painel do cliente                                                             |           |
 | 8      | Base do admin (auditoria, clientes, lotes, ciclo do mês)                      |           |

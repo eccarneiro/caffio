@@ -2,6 +2,7 @@ import { webRoutes } from '@caffio/shared';
 import type { ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useLogout, useSession } from '../auth/session';
+import { useTasteSync } from '../taste/api';
 import { Button } from '../ui/Button';
 import { Logo } from '../ui/Logo';
 
@@ -11,6 +12,7 @@ const ROLE_LABEL = { CLIENTE: 'Cliente', OPERADOR: 'Operação', ADMIN: 'Admin' 
 export function AppLayout(): ReactNode {
   const session = useSession();
   const logout = useLogout();
+  useTasteSync();
   const user = session.data?.user;
   const staff = user !== undefined && user.role !== 'CLIENTE';
 
@@ -26,6 +28,7 @@ export function AppLayout(): ReactNode {
           <NavLink to={webRoutes.account} end>
             Conta
           </NavLink>
+          <NavLink to={webRoutes.accountTaste}>Paladar</NavLink>
           <NavLink to={webRoutes.accountSecurity}>Segurança</NavLink>
         </nav>
         <div className="app-user">

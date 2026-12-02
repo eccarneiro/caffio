@@ -1,4 +1,4 @@
-import { tokenLink, webRoutes } from '@caffio/shared';
+import { type TasteProfileInput, tokenLink, webRoutes } from '@caffio/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { AppError } from '../common/errors/app-error.js';
 import { Errors } from '../common/errors/errors.js';
@@ -8,6 +8,7 @@ import type { Env } from '../config/env.js';
 import { EmailQueue } from '../email/email-queue.service.js';
 import type { User } from '../generated/prisma/client.js';
 import { PrismaService } from '../infra/prisma/prisma.service.js';
+import { TasteService } from '../taste/taste.service.js';
 import { PasswordService } from './password.service.js';
 import { SessionService } from './session.service.js';
 import { TokenService } from './token.service.js';
@@ -40,6 +41,7 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly emails: EmailQueue,
     private readonly limiter: RateLimiter,
+    private readonly taste: TasteService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -68,9 +70,11 @@ export class AuthService {
   /**
    * Cadastro. A conta só passa a valer depois da confirmação por e-mail, e enquanto isso um
    * novo cadastro com o mesmo endereço substitui a senha: quem confirma é sempre o dono da
-   * caixa de entrada, com a senha do último pedido.
+   * caixa de entrada, com a senha do último pedido. O perfil de paladar respondido antes do
+   * cadastro segue a mesma regra: vale o do último pedido, e nada de pedidos anteriores sobra.
+   * Se o e-mail já tem conta confirmada, o perfil enviado é descartado em silêncio.
    */
-  async signup(email: string, password: string): Promise<void> {
+  async signup(email: string, password: string, taste?: TasteProfileInput): Promise<void> {
     // O hash vem antes da consulta para o tempo de resposta ser o mesmo nos dois caminhos.
     const passwordHash = await this.passwords.hash(password);
     await this.limiter.consume(EMAILS_PER_ADDRESS, `signup:${email}`);
@@ -85,10 +89,14 @@ export class AuthService {
       });
       return;
     }
-    const user = await this.prisma.user.upsert({
-      where: { email },
-      create: { email, passwordHash },
-      update: { passwordHash },
+    const user = await this.prisma.$transaction(async (tx) => {
+      const account = await tx.user.upsert({
+        where: { email },
+        create: { email, passwordHash },
+        update: { passwordHash },
+      });
+      await this.taste.replaceOnSignup(tx, account.id, taste);
+      return account;
     });
     await this.sendVerification(user);
   }

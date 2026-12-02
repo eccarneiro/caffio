@@ -10,6 +10,9 @@ import { Link } from 'react-router';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { api, errorMessage } from '../lib/api';
 import { apiFieldErrors, type FieldErrors, zodFieldErrors } from '../lib/forms';
+import { toTasteInput } from '../taste/api';
+import { PROFILE_CONTENT } from '../taste/content';
+import { loadTasteResult } from '../taste/storage';
 import { Alert } from '../ui/Alert';
 import { Button } from '../ui/Button';
 import { TextField } from '../ui/TextField';
@@ -18,6 +21,8 @@ export function SignupPage(): ReactNode {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
+  // Quem respondeu o questionário antes de se cadastrar leva o perfil junto com a conta.
+  const [taste] = useState(loadTasteResult);
 
   const signup = useMutation({
     mutationFn: (body: unknown) => api.post('/auth/signup', body, messageResponseSchema),
@@ -28,7 +33,11 @@ export function SignupPage(): ReactNode {
 
   const submit = (event: SubmitEvent): void => {
     event.preventDefault();
-    const parsed = signupRequestSchema.safeParse({ email, password });
+    const parsed = signupRequestSchema.safeParse({
+      email,
+      password,
+      ...(taste && { taste: toTasteInput(taste) }),
+    });
     if (!parsed.success) {
       setErrors(zodFieldErrors(parsed.error));
       return;
@@ -101,6 +110,11 @@ export function SignupPage(): ReactNode {
             setPassword(event.target.value);
           }}
         />
+        {taste && (
+          <p className="small mut">
+            Seu perfil de paladar ({PROFILE_CONTENT[taste.profile].name}) vai junto com a conta.
+          </p>
+        )}
         <Button type="submit" busy={signup.isPending}>
           Criar conta
         </Button>

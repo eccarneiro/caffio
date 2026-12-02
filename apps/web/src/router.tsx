@@ -3,6 +3,8 @@ import type { RouteObject } from 'react-router';
 import { GuestOnly, RequireSession } from './auth/guards';
 import { AppLayout } from './layouts/AppLayout';
 import { AccountPage } from './pages/AccountPage';
+import { AccountTastePage } from './pages/AccountTastePage';
+import { AccountTasteQuizPage } from './pages/AccountTasteQuizPage';
 import { AdminPage } from './pages/AdminPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { HomeRedirect } from './pages/HomeRedirect';
@@ -48,6 +50,8 @@ export const routes: RouteObject[] = [
         element: <AppLayout />,
         children: [
           { path: webRoutes.account, element: <AccountPage /> },
+          { path: webRoutes.accountTaste, element: <AccountTastePage /> },
+          { path: webRoutes.accountTasteQuiz, element: <AccountTasteQuizPage /> },
           { path: webRoutes.accountSecurity, element: <SecurityPage /> },
         ],
       },

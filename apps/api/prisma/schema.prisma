@@ -36,8 +36,10 @@ model User {
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  authTokens    AuthToken[]
-  recoveryCodes RecoveryCode[]
+  authTokens      AuthToken[]
+  recoveryCodes   RecoveryCode[]
+  tasteProfiles   TasteProfile[]
+  tasteExclusions TasteExclusion[]
 
   @@map("users")
 }
@@ -71,4 +73,78 @@ model RecoveryCode {
 
   @@index([userId])
   @@map("recovery_codes")
+}
+
+enum TasteProfileKind {
+  CLASSICO
+  EQUILIBRADO
+  FRUTADO
+  EXPLORADOR
+}
+
+enum FlavorFamily {
+  CHOCOLATE
+  CARAMELO
+  CASTANHAS
+  FRUTAS_VERMELHAS
+  CITRICOS
+  FLORAL
+}
+
+enum Grind {
+  GRAOS
+  GROSSA
+  MEDIA
+  MEDIA_FINA
+  FINA
+}
+
+/// Código do plano. O catálogo (`Plan`) entra na fase de assinatura e usa os mesmos códigos.
+enum PlanCode {
+  LITE
+  PRO
+  MAX
+}
+
+/// O que gerou a revisão: o questionário respondido de novo ou só a troca de moagem ou plano.
+enum TasteProfileSource {
+  QUESTIONARIO
+  EDICAO
+}
+
+/// Perfil de paladar, versionado: cada alteração grava uma revisão nova e nenhuma é editada.
+/// O perfil atual de um usuário é a revisão de maior número.
+model TasteProfile {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  userId        String             @map("user_id") @db.Uuid
+  revision      Int
+  /// Versão do questionário que produziu as respostas (TASTE_QUIZ_VERSION).
+  quizVersion   Int                @map("quiz_version")
+  source        TasteProfileSource
+  profile       TasteProfileKind
+  /// Respostas do questionário, no formato de `tasteAnswersSchema`.
+  answers       Json
+  /// Vetor sensorial de 0 a 10, no formato de `tasteVectorSchema`. Sempre calculado pela API.
+  vector        Json
+  grind         Grind
+  suggestedPlan PlanCode           @map("suggested_plan")
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, revision])
+  @@map("taste_profiles")
+}
+
+/// Sabor que a pessoa pediu para nunca receber. A alocação do ciclo respeita esta lista.
+model TasteExclusion {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  family    FlavorFamily
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, family])
+  @@map("taste_exclusions")
 }
