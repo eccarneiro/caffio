@@ -15,6 +15,7 @@ cp .env.example .env
 pnpm install
 docker compose up -d --wait --build   # banco, Redis, Mailpit, landing, web, API e worker
 # app web:  http://localhost:5173 (use localhost, não 127.0.0.1: a API confere a origem)
+# paladar:  http://localhost:5173/descubra-seu-cafe (questionário público, sem login)
 # landing:  http://localhost:8080
 # API:      http://localhost:3000/health
 # e-mails:  http://localhost:8025 (Mailpit)
@@ -80,7 +81,7 @@ CLAUDE.md             contexto completo: design, decisões, plano de fases
 | 2   | O mergulho       | O scroll dá zoom até a superfície do café ocupar a tela; o manifesto acende palavra por palavra       |
 | 3   | Anatomia do grão | O grão gira e linhas verde-limão desenham quatro anotações técnicas                                   |
 | 4   | Como funciona    | Quatro "comandos" num trilho horizontal fixado, com grãos caindo                                      |
-| 5   | Release do mês   | O café do mês como patch notes; a página muda para tema claro                                         |
+| 5   | Releases do mês  | Um café por perfil de paladar, como patch notes; a página muda para tema claro                        |
 | 6   | Planos           | Lite / Pro / Max com alternância mensal/anual                                                         |
 | 7   | Fechamento       | "Caffeine as a Service." gigante sobre a xícara                                                       |
 
