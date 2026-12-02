@@ -17,3 +17,6 @@ coverage/
 *.tsbuildinfo
 playwright-report/
 test-results/
+
+# client do Prisma, gerado por `prisma generate`
+apps/api/src/generated/

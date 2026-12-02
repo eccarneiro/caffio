@@ -122,16 +122,33 @@ Checkout, painel de assinatura e o quiz de perfil saíram desta lista: agora faz
 ```
 apps/landing     landing estática (HTML/CSS/JS puro), servida por nginx no Compose
 apps/web         (fase 3) React + Vite+ + TypeScript + React Router + TanStack Query
-apps/api         (fase 1) NestJS + Prisma; uma imagem, dois processos: api (HTTP) e worker (BullMQ)
+apps/api         NestJS 12 + Prisma 7; uma imagem, três comandos: api (HTTP), worker (BullMQ) e migrate
 packages/shared  schemas Zod, tipos e funções puras usados por web e api
 ```
 
 ### Comandos
 
-- `pnpm install`, depois `pnpm check` (lint + format + typecheck + testes + build). É o mesmo que o CI roda.
-- `pnpm infra:up` / `pnpm infra:down`: Postgres (5432), Redis (6379), Mailpit (SMTP 1025, interface 8025) e a landing (8080), todos presos em `127.0.0.1`.
+- `pnpm install`, depois `pnpm check` (build + lint + format + typecheck + testes unitários). O build vem primeiro porque gera o client do Prisma e o `dist` do shared, que o lint com tipos usa.
+- `pnpm test:integration`: testes da API contra Postgres e Redis reais (Testcontainers). Precisa do Docker rodando.
+- `docker compose up -d --wait --build`: sobe **tudo**, com `migrate`, `api` (3000) e `worker` em container.
+- `pnpm infra:up`: sobe só a infra (Postgres 5432, Redis 6379, Mailpit 1025/8025, landing 8080) para rodar a API no host com `pnpm dev:api` e `pnpm dev:worker`. Não use os dois modos ao mesmo tempo: a porta 3000 conflita.
+- `pnpm db:migrate`: cria e aplica uma migration em desenvolvimento. Migrations são versionadas em `apps/api/prisma/migrations` e nunca editadas depois de mergeadas.
+- Todas as portas ficam presas em `127.0.0.1`.
 - Node 24 (`.node-version`), pnpm 12, TypeScript 6.0. O TypeScript 7 ainda não é aceito pelo `typescript-eslint`; não suba a versão sem conferir isso.
+- O pnpm 12 bloqueia scripts de instalação por padrão. A lista liberada fica em `allowBuilds`, no `pnpm-workspace.yaml`.
 - **Vite+**: o `apps/web` usa Vite+ (`vp`). Vale a regra global da máquina: chamar `vp` pelo nome, um agente por vez. Em dezembro de 2026 o `vp` **não estava instalado** nesta máquina; instale antes da fase 3.
+
+### Convenções da API (`apps/api`)
+
+- **ESM de ponta a ponta** (o Nest 12 é ESM). Imports relativos levam `.js`.
+- **Prisma 7**: o client é gerado em `src/generated/prisma` (fora do git; `prisma generate` roda dentro de `build`, `typecheck` e `test:integration`). A conexão usa o adapter `@prisma/adapter-pg` e a URL vem de `prisma.config.ts`, não do schema. Tabelas e colunas em `snake_case` via `@map`; IDs em UUID v7.
+- **Ambiente**: tudo passa por `src/config/env.ts` (Zod) e é injetado com `@Inject(ENV) env: Env`. Não leia `process.env` em outro lugar. Variável nova entra também no `.env.example` e no `docker-compose.yml`.
+- **Erros**: lance `AppError(code, status, mensagem)` quando a mensagem pode ir para o cliente. Qualquer outra exceção vira 500 genérico. Todo erro sai como `{ error: { code, message, details?, requestId } }`, e o schema desse formato está em `@caffio/shared`.
+- **Validação**: `new ZodValidationPipe(schema)` com schemas de `@caffio/shared`.
+- **Logs**: pino em JSON. O mascaramento está em `src/common/logging/redaction.ts`: por nome de campo (`email`, `cpf`, `phone`, `password`, `token`...) e por conteúdo (e-mails e CPFs em qualquer texto). A query string nunca é logada. Campo sensível novo entra nessa lista.
+- **Rotas**: tudo sob `/api`, menos `/health` (prontidão: banco e Redis; 503 se algum cair) e `/health/live`.
+- **Processos**: `CoreModule` é a base comum; `AppModule` é o HTTP e `WorkerModule` são as filas. Processors de fila entram só no `WorkerModule`.
+- **Testes**: unitários ao lado do código (`src/**/*.test.ts`); integração em `test/integration`, sempre com `createApp()`, que usa a mesma `configureApp` da produção. Para exercitar o pipeline HTTP sem criar endpoint de produção, registre um controller de teste, como em `http.test.ts`. O Vitest usa SWC porque o Nest precisa dos metadados de decorators.
 
 ### Fluxo de trabalho
 
@@ -197,8 +214,8 @@ Objetivo: nunca mandar um café frutado e cítrico para quem gosta de achocolata
 
 | #      | Fase                                                                          | Estado    |
 | ------ | ----------------------------------------------------------------------------- | --------- |
-| 0      | Monorepo, tooling, CI, Compose                                                | PR aberto |
-| 1      | Base da API                                                                   |           |
+| 0      | Monorepo, tooling, CI, Compose                                                | Concluída |
+| 1      | Base da API                                                                   | PR aberto |
 | 2      | Autenticação                                                                  |           |
 | 3      | Base do web                                                                   |           |
 | 4      | Paladar I: motor e questionário (inclui o CTA e "releases do mês" na landing) |           |

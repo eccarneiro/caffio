@@ -13,9 +13,13 @@
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
     "build": "pnpm -r --if-present run build",
-    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
-    "infra:up": "docker compose up -d --wait",
-    "infra:down": "docker compose down"
+    "check": "pnpm build && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
+    "infra:up": "docker compose up -d --wait postgres redis mailpit landing",
+    "infra:down": "docker compose down",
+    "test:integration": "pnpm -r --if-present run test:integration",
+    "dev:api": "pnpm --filter @caffio/api dev",
+    "dev:worker": "pnpm --filter @caffio/api dev:worker",
+    "db:migrate": "pnpm --filter @caffio/api db:migrate"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
