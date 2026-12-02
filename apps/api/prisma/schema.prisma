@@ -1,0 +1,29 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CLIENTE
+  OPERADOR
+  ADMIN
+}
+
+/// Conta de acesso. Credenciais, perfil e 2FA entram na fase 2.
+/// O e-mail é sempre gravado em minúsculas pela aplicação.
+model User {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  email     String   @unique
+  role      Role     @default(CLIENTE)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("users")
+}

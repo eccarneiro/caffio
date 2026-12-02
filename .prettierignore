@@ -3,3 +3,4 @@ apps/landing/
 pnpm-lock.yaml
 dist/
 coverage/
+apps/api/src/generated/

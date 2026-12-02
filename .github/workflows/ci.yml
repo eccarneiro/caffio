@@ -25,22 +25,29 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # O build vem primeiro: gera o client do Prisma e o dist do shared, que o lint com tipos usa.
+      - run: pnpm build
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
+      - name: Testes de integração (Postgres e Redis em containers)
+        run: pnpm test:integration
 
   infra:
     name: Docker Compose
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
       - run: docker compose config --quiet
-      - run: docker compose up -d --wait
+      - run: docker compose up -d --wait --build
       - name: Landing responde
         run: curl -fsS http://127.0.0.1:8080/ | grep -q 'Caff'
+      - name: API saudável, com a migration aplicada
+        run: curl -fsS http://127.0.0.1:3000/health | grep -q '"status":"ok"'
+      - if: failure()
+        run: docker compose logs --no-color
       - if: always()
         run: docker compose down -v

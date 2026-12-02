@@ -13,11 +13,26 @@ Requisitos: Node 24, pnpm 12 e Docker.
 ```bash
 cp .env.example .env
 pnpm install
-pnpm infra:up     # Postgres, Redis, Mailpit e a landing
+docker compose up -d --wait --build   # banco, Redis, Mailpit, landing, API e worker
 # landing:  http://localhost:8080
+# API:      http://localhost:3000/health
 # e-mails:  http://localhost:8025 (Mailpit)
-pnpm check        # lint + format + typecheck + testes + build
-pnpm infra:down
+docker compose down
+```
+
+Para desenvolver a API com recarga automática, suba só a infra e rode os processos no host:
+
+```bash
+pnpm infra:up
+pnpm db:migrate
+pnpm dev:api        # e, em outro terminal, pnpm dev:worker
+```
+
+Verificações, as mesmas do CI:
+
+```bash
+pnpm check              # build + lint + format + typecheck + testes unitários
+pnpm test:integration   # API contra Postgres e Redis reais, em containers
 ```
 
 A landing não tem build nem dependência. Para abrir só ela, qualquer servidor estático serve:
@@ -35,6 +50,7 @@ apps/
     img/              imagens usadas pela página
     assets-src/       fotos originais, antes de recortar ou ampliar
     tools/            scripts Python de recorte (rembg) e ampliação (Real-ESRGAN)
+  api/                API em NestJS + Prisma (processos api e worker)
 packages/
   shared/             schemas Zod e tipos compartilhados entre front e back
 docker-compose.yml    infra local
