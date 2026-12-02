@@ -1,0 +1,5 @@
+# A landing foi movida sem alterações e não deve ser reformatada.
+apps/landing/
+pnpm-lock.yaml
+dist/
+coverage/

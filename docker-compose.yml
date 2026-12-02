@@ -1,0 +1,66 @@
+# Infra local da Caff.io. Uso: `docker compose up -d --wait` (ou `pnpm infra:up`).
+# As portas ficam presas em 127.0.0.1 para não expor nada na rede.
+# Os serviços `api` e `worker` (mesma imagem, processos separados) entram na fase 1.
+name: caffio
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-caffio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-caffio_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-caffio}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025'
+      - '127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025'
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  landing:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${LANDING_PORT:-8080}:80'
+    volumes:
+      - ./apps/landing/index.html:/usr/share/nginx/html/index.html:ro
+      - ./apps/landing/img:/usr/share/nginx/html/img:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1/']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
+  redis-data:
