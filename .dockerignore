@@ -8,3 +8,6 @@
 apps/landing
 apps/api/src/generated
 apps/api/test
+apps/web/e2e
+**/playwright-report
+**/test-results

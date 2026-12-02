@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tokenFromHash, tokenLink, webRoutes } from './routes.js';
+import { homeRouteFor, tokenFromHash, tokenLink, webRoutes } from './routes.js';
 
 describe('links de e-mail', () => {
   it('monta o link com o token no fragmento e lê de volta', () => {
@@ -12,5 +12,13 @@ describe('links de e-mail', () => {
     expect(tokenFromHash('')).toBeNull();
     expect(tokenFromHash('#outra=coisa')).toBeNull();
     expect(tokenFromHash('#token=<script>')).toBeNull();
+  });
+});
+
+describe('página inicial por papel', () => {
+  it('manda o cliente para a conta e a equipe para o admin', () => {
+    expect(homeRouteFor('CLIENTE')).toBe(webRoutes.account);
+    expect(homeRouteFor('OPERADOR')).toBe(webRoutes.admin);
+    expect(homeRouteFor('ADMIN')).toBe(webRoutes.admin);
   });
 });

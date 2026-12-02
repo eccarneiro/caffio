@@ -1,15 +1,28 @@
+import type { Role } from './domain.js';
+
 /**
- * Rotas do app web que aparecem em links de e-mail. Ficam aqui para a API (que monta o link)
- * e o front (que atende a rota) nunca divergirem. O token vai no fragmento (`#token=`),
- * que o navegador não envia ao servidor nem em cabeçalhos Referer.
+ * Rotas do app web. Ficam aqui para a API (que monta os links dos e-mails) e o front
+ * (que atende as rotas) nunca divergirem. Nos links de e-mail o token vai no fragmento
+ * (`#token=`), que o navegador não envia ao servidor nem em cabeçalhos Referer.
  */
 export const webRoutes = {
   login: '/entrar',
+  signup: '/criar-conta',
   forgotPassword: '/esqueci-a-senha',
   verifyEmail: '/auth/confirmar-email',
   magicLink: '/auth/link',
   resetPassword: '/auth/redefinir-senha',
+  twoFactor: '/auth/2fa',
+  twoFactorSetup: '/auth/2fa/configurar',
+  account: '/conta',
+  accountSecurity: '/conta/seguranca',
+  admin: '/admin',
 } as const;
+
+/** Página inicial de cada papel depois do login. */
+export function homeRouteFor(role: Role): string {
+  return role === 'CLIENTE' ? webRoutes.account : webRoutes.admin;
+}
 
 export function tokenLink(origin: string, path: string, token: string): string {
   return `${origin}${path}#token=${token}`;

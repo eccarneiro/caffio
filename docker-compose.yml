@@ -1,5 +1,5 @@
 # Stack local da Caff.io.
-#   docker compose up -d --wait --build   sobe tudo, com a API e o worker em container
+#   docker compose up -d --wait --build   sobe tudo, com web, API e worker em container
 #   pnpm infra:up                         sobe só a infra, para rodar a API no host (pnpm dev:api)
 # As portas ficam presas em 127.0.0.1 para não expor nada na rede.
 name: caffio
@@ -16,6 +16,8 @@ x-api: &api
     DATABASE_URL: postgresql://${POSTGRES_USER:-caffio}:${POSTGRES_PASSWORD:-caffio_dev}@postgres:5432/${POSTGRES_DB:-caffio}?schema=public
     REDIS_URL: redis://redis:6379
     WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
+    # No Compose a API fica atrás do nginx do `web`, que informa o IP do cliente.
+    TRUST_PROXY: 1
     # Chave pública de desenvolvimento; ver .env.example.
     TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-ZGV2LW9ubHktY2FmZmlvLXRvdHAta2V5LTMyYnl0ZXM=}
     SMTP_URL: smtp://mailpit:1025
@@ -60,6 +62,24 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+
+  # App web (cliente e admin): estáticos + proxy de /api, na mesma porta do `vp dev`.
+  web:
+    image: caffio-web
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${WEB_PORT:-5173}:8080'
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:8080/']
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   postgres:
     image: postgres:17-alpine

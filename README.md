@@ -13,7 +13,8 @@ Requisitos: Node 24, pnpm 12 e Docker.
 ```bash
 cp .env.example .env
 pnpm install
-docker compose up -d --wait --build   # banco, Redis, Mailpit, landing, API e worker
+docker compose up -d --wait --build   # banco, Redis, Mailpit, landing, web, API e worker
+# app web:  http://localhost:5173 (use localhost, não 127.0.0.1: a API confere a origem)
 # landing:  http://localhost:8080
 # API:      http://localhost:3000/health
 # e-mails:  http://localhost:8025 (Mailpit)
@@ -29,12 +30,23 @@ pnpm db:seed         # contas de teste: cliente@, operador@ e admin@caffio.dev (
 pnpm dev:api        # e, em outro terminal, pnpm dev:worker
 ```
 
+O app web (`apps/web`) usa [Vite+](https://viteplus.dev). Com a API no host, rode-o com recarga automática:
+
+```bash
+vp run -F @caffio/web dev   # http://localhost:5173, repassando /api para a API
+```
+
+Se a API estiver em outra porta, defina `API_PROXY_TARGET` (por exemplo `http://localhost:3100`). O `vp dev` e o `web` do Compose usam a mesma porta: rode um ou o outro.
+
 Verificações, as mesmas do CI:
 
 ```bash
 pnpm check              # build + lint + format + typecheck + testes unitários
 pnpm test:integration   # API contra Postgres e Redis reais, em containers
+pnpm test:e2e           # Playwright no navegador; precisa da stack do Compose no ar
 ```
+
+Na primeira vez, instale o navegador dos testes E2E com `pnpm --filter @caffio/web exec playwright install chromium`.
 
 A landing não tem build nem dependência. Para abrir só ela, qualquer servidor estático serve:
 
@@ -52,6 +64,7 @@ apps/
     assets-src/       fotos originais, antes de recortar ou ampliar
     tools/            scripts Python de recorte (rembg) e ampliação (Real-ESRGAN)
   api/                API em NestJS + Prisma (processos api e worker)
+  web/                app do cliente e do admin em React + Vite+ (login, 2FA, rotas por papel)
 packages/
   shared/             schemas Zod e tipos compartilhados entre front e back
 docker-compose.yml    infra local

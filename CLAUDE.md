@@ -121,7 +121,7 @@ Checkout, painel de assinatura e o quiz de perfil saíram desta lista: agora faz
 
 ```
 apps/landing     landing estática (HTML/CSS/JS puro), servida por nginx no Compose
-apps/web         (fase 3) React + Vite+ + TypeScript + React Router + TanStack Query
+apps/web         React 19 + Vite+ + TypeScript + React Router 8 + TanStack Query; cliente e admin no mesmo app
 apps/api         NestJS 12 + Prisma 7; uma imagem, três comandos: api (HTTP), worker (BullMQ) e migrate
 packages/shared  schemas Zod, tipos e funções puras usados por web e api
 ```
@@ -130,7 +130,7 @@ packages/shared  schemas Zod, tipos e funções puras usados por web e api
 
 - `pnpm install`, depois `pnpm check` (build + lint + format + typecheck + testes unitários). O build vem primeiro porque gera o client do Prisma e o `dist` do shared, que o lint com tipos usa.
 - `pnpm test:integration`: testes da API contra Postgres e Redis reais (Testcontainers). Precisa do Docker rodando.
-- `docker compose up -d --wait --build`: sobe **tudo**, com `migrate`, `api` (3000) e `worker` em container.
+- `docker compose up -d --wait --build`: sobe **tudo**, com `migrate`, `api` (3000), `worker` e `web` (5173) em container.
 - `pnpm infra:up`: sobe só a infra (Postgres 5432, Redis 6379, Mailpit 1025/8025, landing 8080) para rodar a API no host com `pnpm dev:api` e `pnpm dev:worker`. Não use os dois modos ao mesmo tempo: a porta 3000 conflita.
 - `pnpm db:seed`: cria as contas de desenvolvimento (ver Autenticação).
 - Se a porta 3000 estiver ocupada, suba o Compose com `API_PORT=3100`.
@@ -138,7 +138,9 @@ packages/shared  schemas Zod, tipos e funções puras usados por web e api
 - Todas as portas ficam presas em `127.0.0.1`.
 - Node 24 (`.node-version`), pnpm 12, TypeScript 6.0. O TypeScript 7 ainda não é aceito pelo `typescript-eslint`; não suba a versão sem conferir isso.
 - O pnpm 12 bloqueia scripts de instalação por padrão. A lista liberada fica em `allowBuilds`, no `pnpm-workspace.yaml`.
-- **Vite+**: o `apps/web` usa Vite+ (`vp`). Vale a regra global da máquina: chamar `vp` pelo nome, um agente por vez. Em dezembro de 2026 o `vp` **não estava instalado** nesta máquina; instale antes da fase 3.
+- **Vite+** (`vp` 1.8, instalado em dezembro de 2026): o `apps/web` usa Vite+ para dev, build e testes. Vale a regra global da máquina: chamar `vp` pelo nome, um agente por vez. Nesta máquina, rode os scripts do web com `vp run -F @caffio/web <script>` e os comandos da raiz que passam pelo web (`pnpm check`, `pnpm build`, `pnpm test`) com `vplock run -- pnpm check`, porque o pnpm chama o `vp` local e pula a fila. O instalador do Vite+ reescreve o `.zshrc`/`.bashrc`: a linha do vp-lock precisa continuar sendo a última.
+- `vp run -F @caffio/web dev`: app web em http://localhost:5173, com `/api` repassado para a API (`API_PROXY_TARGET`, padrão `http://localhost:3000`). Usa a mesma porta do `web` do Compose: um ou o outro.
+- `pnpm test:e2e`: Playwright contra a stack inteira do Compose (precisa de `docker compose up -d --wait --build`). A suíte zera os contadores de limite (`rl:*`) do Redis local antes de rodar.
 
 ### Convenções da API (`apps/api`)
 
@@ -152,6 +154,21 @@ packages/shared  schemas Zod, tipos e funções puras usados por web e api
 - **Processos**: `CoreModule` é a base comum; `AppModule` é o HTTP e `WorkerModule` são as filas. Processors de fila entram só no `WorkerModule`.
 - **E-mail**: a API só enfileira (`EmailQueue.enqueue`), o worker renderiza (React Email, em `src/email/templates`) e envia. O adapter é SMTP (`EMAIL_SENDER`), que serve para Mailpit, Resend e SES: trocar de provedor é trocar a `SMTP_URL`. E-mail novo = um item em `emailJobSchema` + um `case` em `templates/index.tsx`.
 - **Testes**: unitários ao lado do código (`src/**/*.test.ts`); integração em `test/integration`, sempre com `createApp()`, que usa a mesma `configureApp` da produção. Para exercitar o pipeline HTTP sem criar endpoint de produção, registre um controller de teste, como em `http.test.ts`. O Vitest usa SWC porque o Nest precisa dos metadados de decorators.
+
+### App web (`apps/web`)
+
+- **Uma origem só**: o navegador fala apenas com `http://localhost:5173`. Em desenvolvimento o `vp dev` repassa `/api`; no Compose (e em produção) quem faz isso é o nginx da imagem `caffio-web`. Abra sempre por `localhost`, que é o `WEB_ORIGIN`: por `127.0.0.1` a API recusa a origem.
+- **Lint e formatação são os da raiz** (ESLint + Prettier, com `react-hooks` e `jsx-a11y` para o web). O `vp lint`/`vp fmt` não são usados, para o repositório ter um linter só. Typecheck com `tsc` (TypeScript 6).
+- **Testes**: unitários com `vp test` (Vitest embutido; importe de `vite-plus/test`), happy-dom e Testing Library, ao lado do código. `src/test/helpers.tsx` tem a API falsa (`fakeApi`) e o `renderRoutes`, que monta as rotas reais em modo estrito. E2E em `apps/web/e2e`.
+- **Cliente da API** (`src/lib/api.ts`): toda chamada passa por ele. Busca o token CSRF sob demanda, envia nas mutações e repete uma vez se a API responder `CSRF_INVALID`. Respostas são validadas com os schemas do shared; erro vira `ApiError` com o `code` da API. Não use `fetch` direto.
+- **Sessão** (`src/auth/session.ts`): `useSession()` lê `GET /api/auth/me` pelo TanStack Query (chave `sessionKey`). Qualquer chamada que volte `UNAUTHENTICATED` zera a sessão e `MFA_REQUIRED` a recarrega (`src/lib/query-client.ts`), e os guards reagem sozinhos.
+- **Rotas** (`src/router.tsx`): os caminhos vêm de `webRoutes`, no shared. `RequireSession` protege por login, 2FA concluído e papel (`roles`); `GuestOnly` cobre login e cadastro. Os guards só evitam telas que dariam erro: **a autorização de verdade é a da API**. Rota nova de área logada entra sob `RequireSession`.
+- **Destino pós-login**: a página pedida vai em `location.state.from` e passa por `safeInternalPath`, que só aceita caminhos internos. Nunca redirecione para um valor vindo da URL sem ele.
+- **Tokens de e-mail**: `useHashToken()` lê o `#token=` e limpa a barra de endereço na hora. Tokens são de uso único e o modo estrito roda efeitos duas vezes: chamadas disparadas ao montar a tela usam uma trava com `useRef`.
+- **Formulários**: sem biblioteca. Valida com o schema Zod do shared antes de enviar (`zodFieldErrors`) e mostra os erros por campo da API (`apiFieldErrors`). Campos usam `TextField`, que liga rótulo, erro e dica por `aria-*`.
+- **Estilo**: CSS puro em `src/styles.css`, com as mesmas variáveis da landing. **Sem `style=""` no JSX**: a CSP do nginx (`apps/web/nginx/security-headers.conf`) só aceita scripts, estilos e fontes da própria origem. As fontes Geist vêm de `@fontsource-variable`, não do Google Fonts. `--err` é a única cor fora da paleta, só para erro.
+- **QR code do 2FA** é gerado no navegador (`uqr`); o segredo não passa por serviço externo.
+- **Placeholders**: `/conta` e `/admin` têm só a casca e dizem que o conteúdo ainda não existe. Não coloque dados fictícios neles.
 
 ### Fluxo de trabalho
 
@@ -233,8 +250,8 @@ Objetivo: nunca mandar um café frutado e cítrico para quem gosta de achocolata
 | ------ | ----------------------------------------------------------------------------- | --------- |
 | 0      | Monorepo, tooling, CI, Compose                                                | Concluída |
 | 1      | Base da API                                                                   | Concluída |
-| 2      | Autenticação                                                                  | PR aberto |
-| 3      | Base do web                                                                   |           |
+| 2      | Autenticação                                                                  | Concluída |
+| 3      | Base do web                                                                   | PR aberto |
 | 4      | Paladar I: motor e questionário (inclui o CTA e "releases do mês" na landing) |           |
 | 5      | Paladar II: persistência e vínculo no cadastro                                |           |
 | 6      | Assinatura com gateway falso (faturas e pagamentos completos)                 |           |
