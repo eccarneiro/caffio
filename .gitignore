@@ -5,3 +5,15 @@ __pycache__/
 *.onnx
 .vscode/*
 !.vscode/extensions.json
+
+# segredos: só o .env.example é versionado
+.env
+.env.*
+!.env.example
+
+# saídas de build e teste
+dist/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
