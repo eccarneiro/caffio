@@ -16,6 +16,10 @@ x-api: &api
     DATABASE_URL: postgresql://${POSTGRES_USER:-caffio}:${POSTGRES_PASSWORD:-caffio_dev}@postgres:5432/${POSTGRES_DB:-caffio}?schema=public
     REDIS_URL: redis://redis:6379
     WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
+    # Chave pública de desenvolvimento; ver .env.example.
+    TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-ZGV2LW9ubHktY2FmZmlvLXRvdHAta2V5LTMyYnl0ZXM=}
+    SMTP_URL: smtp://mailpit:1025
+    EMAIL_FROM: ${EMAIL_FROM:-Caff.io <nao-responda@caff.io>}
 
 services:
   migrate:

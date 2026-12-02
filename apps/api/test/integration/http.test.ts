@@ -4,13 +4,19 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { Public, SkipCsrf } from '../../src/auth/decorators.js';
 import { AppError } from '../../src/common/errors/app-error.js';
 import { ZodValidationPipe } from '../../src/common/validation/zod-validation.pipe.js';
 import { createApp } from './create-app.js';
 
 const echoSchema = z.object({ email: z.email(), xicaras: z.number().int().min(1) });
 
-/** Rotas só de teste, para exercitar o pipeline HTTP real sem criar endpoints de produção. */
+/**
+ * Rotas só de teste, para exercitar o pipeline HTTP real sem criar endpoints de produção.
+ * São públicas e sem CSRF porque aqui o assunto é validação e erros; os guards têm testes próprios.
+ */
+@Public()
+@SkipCsrf()
 @Controller('probe')
 class ProbeController {
   @Post('echo')

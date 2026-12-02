@@ -132,6 +132,8 @@ packages/shared  schemas Zod, tipos e funções puras usados por web e api
 - `pnpm test:integration`: testes da API contra Postgres e Redis reais (Testcontainers). Precisa do Docker rodando.
 - `docker compose up -d --wait --build`: sobe **tudo**, com `migrate`, `api` (3000) e `worker` em container.
 - `pnpm infra:up`: sobe só a infra (Postgres 5432, Redis 6379, Mailpit 1025/8025, landing 8080) para rodar a API no host com `pnpm dev:api` e `pnpm dev:worker`. Não use os dois modos ao mesmo tempo: a porta 3000 conflita.
+- `pnpm db:seed`: cria as contas de desenvolvimento (ver Autenticação).
+- Se a porta 3000 estiver ocupada, suba o Compose com `API_PORT=3100`.
 - `pnpm db:migrate`: cria e aplica uma migration em desenvolvimento. Migrations são versionadas em `apps/api/prisma/migrations` e nunca editadas depois de mergeadas.
 - Todas as portas ficam presas em `127.0.0.1`.
 - Node 24 (`.node-version`), pnpm 12, TypeScript 6.0. O TypeScript 7 ainda não é aceito pelo `typescript-eslint`; não suba a versão sem conferir isso.
@@ -148,6 +150,7 @@ packages/shared  schemas Zod, tipos e funções puras usados por web e api
 - **Logs**: pino em JSON. O mascaramento está em `src/common/logging/redaction.ts`: por nome de campo (`email`, `cpf`, `phone`, `password`, `token`...) e por conteúdo (e-mails e CPFs em qualquer texto). A query string nunca é logada. Campo sensível novo entra nessa lista.
 - **Rotas**: tudo sob `/api`, menos `/health` (prontidão: banco e Redis; 503 se algum cair) e `/health/live`.
 - **Processos**: `CoreModule` é a base comum; `AppModule` é o HTTP e `WorkerModule` são as filas. Processors de fila entram só no `WorkerModule`.
+- **E-mail**: a API só enfileira (`EmailQueue.enqueue`), o worker renderiza (React Email, em `src/email/templates`) e envia. O adapter é SMTP (`EMAIL_SENDER`), que serve para Mailpit, Resend e SES: trocar de provedor é trocar a `SMTP_URL`. E-mail novo = um item em `emailJobSchema` + um `case` em `templates/index.tsx`.
 - **Testes**: unitários ao lado do código (`src/**/*.test.ts`); integração em `test/integration`, sempre com `createApp()`, que usa a mesma `configureApp` da produção. Para exercitar o pipeline HTTP sem criar endpoint de produção, registre um controller de teste, como em `http.test.ts`. O Vitest usa SWC porque o Nest precisa dos metadados de decorators.
 
 ### Fluxo de trabalho
@@ -155,6 +158,20 @@ packages/shared  schemas Zod, tipos e funções puras usados por web e api
 - **Uma fase por vez**, cada uma na branch `fase-N-nome`, com PR ao final e CI verde. Não comece a fase seguinte sem o dono aprovar.
 - Atualize este arquivo no PR de cada fase com as decisões tomadas.
 - Textos de interface em pt-BR. Código e identificadores em inglês; valores de enum de domínio em português (`CLIENTE`, `MENSAL`), como em `packages/shared`.
+
+### Autenticação e autorização (`apps/api/src/auth`)
+
+- **Toda rota nasce protegida.** Três guards globais, nesta ordem: CSRF, limite por IP e sessão. As exceções são explícitas: `@Public()`, `@AllowPendingMfa()`, `@Roles(...)`, `@SkipCsrf()` (só para webhooks) e `@RateLimit(...)`. O contexto chega com `@Auth() auth: AuthContext`.
+- **Sessão**: cookie `caffio_sid` (httpOnly, SameSite=Lax; em HTTPS ganha Secure e o prefixo `__Host-`). O Redis guarda só o hash do ID. Expira com 7 dias sem uso ou 30 dias no total. O usuário é relido do banco a cada requisição, então mudar o papel vale na hora.
+- **CSRF**: o front chama `GET /api/auth/csrf` e repete o token no cabeçalho `x-csrf-token` em toda requisição que altera estado. A API também recusa `Origin` diferente de `WEB_ORIGIN`.
+- **Sem enumeração de contas**: cadastro, link mágico e "esqueci a senha" respondem sempre igual. A diferença só aparece no e-mail. Por isso **o cadastro não faz login**: a pessoa entra ao clicar no link de confirmação. Enquanto a conta não é confirmada, um novo cadastro com o mesmo e-mail substitui a senha.
+- **Tokens de e-mail** (confirmação 24h, link mágico 15min, redefinição 30min): 256 bits, uso único, só o hash no banco, e um novo invalida o anterior. Vão no fragmento da URL (`#token=`), que não chega a servidores nem a logs. As rotas do front que os recebem estão em `webRoutes`, no shared.
+- **2FA TOTP**: obrigatório para `OPERADOR` e `ADMIN`, opcional para `CLIENTE`. Login por senha ou link mágico nunca conclui o segundo fator. Enquanto ele está pendente (`mfa` diferente de `OK`), só respondem as rotas de 2FA, `me` e `logout`. O segredo fica cifrado (AES-256-GCM, `TOTP_ENCRYPTION_KEY`), cada código vale uma vez e há 10 códigos de recuperação. Equipe não pode desligar o 2FA.
+- **Limites**: 10 senhas erradas por e-mail em 15min, 5 códigos de 2FA errados em 5min, 3 e-mails de cada tipo por endereço em 15min, além dos limites por IP em cada rota pública.
+- **Senhas**: argon2id (`@node-rs/argon2`), mínimo de 10 caracteres, sem regra de composição. Trocar ou redefinir a senha derruba as outras sessões e avisa por e-mail.
+- **Primeiro admin**: a pessoa se cadastra pelo site e é promovida com `node dist/cli/set-role.js <email> ADMIN`. Não existe rota para isso.
+- **Seed** (`pnpm db:seed`, só fora de produção): `cliente@`, `operador@` e `admin@caffio.dev`, senha `caffio-dev-123`.
+- **Ainda não feito**: o consentimento de marketing no cadastro (entra com `Consent`, na fase de notificações) e o log de auditoria de eventos de login (entra com `AuditLog`, na base do admin).
 
 ### Decisões de arquitetura
 
@@ -215,8 +232,8 @@ Objetivo: nunca mandar um café frutado e cítrico para quem gosta de achocolata
 | #      | Fase                                                                          | Estado    |
 | ------ | ----------------------------------------------------------------------------- | --------- |
 | 0      | Monorepo, tooling, CI, Compose                                                | Concluída |
-| 1      | Base da API                                                                   | PR aberto |
-| 2      | Autenticação                                                                  |           |
+| 1      | Base da API                                                                   | Concluída |
+| 2      | Autenticação                                                                  | PR aberto |
 | 3      | Base do web                                                                   |           |
 | 4      | Paladar I: motor e questionário (inclui o CTA e "releases do mês" na landing) |           |
 | 5      | Paladar II: persistência e vínculo no cadastro                                |           |

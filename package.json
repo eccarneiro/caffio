@@ -19,7 +19,8 @@
     "test:integration": "pnpm -r --if-present run test:integration",
     "dev:api": "pnpm --filter @caffio/api dev",
     "dev:worker": "pnpm --filter @caffio/api dev:worker",
-    "db:migrate": "pnpm --filter @caffio/api db:migrate"
+    "db:migrate": "pnpm --filter @caffio/api db:migrate",
+    "db:seed": "pnpm --filter @caffio/api db:seed"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -2,8 +2,9 @@ import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ENV } from '../../config/config.module.js';
 import type { Env } from '../../config/env.js';
+import { EMAIL_QUEUE } from '../../email/email.types.js';
 
-/** Fila de manutenção. As filas de e-mail, WhatsApp, cobrança e rastreio entram nas fases seguintes. */
+/** Fila de manutenção. As filas de WhatsApp, cobrança e rastreio entram nas fases seguintes. */
 export const SYSTEM_QUEUE = 'system';
 
 @Module({
@@ -20,7 +21,7 @@ export const SYSTEM_QUEUE = 'system';
         },
       }),
     }),
-    BullModule.registerQueue({ name: SYSTEM_QUEUE }),
+    BullModule.registerQueue({ name: SYSTEM_QUEUE }, { name: EMAIL_QUEUE }),
   ],
   exports: [BullModule],
 })

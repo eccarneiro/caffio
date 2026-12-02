@@ -77,6 +77,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       this.logger.error({ err: exception }, 'Erro não tratado');
     }
     if (res.headersSent) return;
+    if (exception instanceof AppError && exception.headers) res.set(exception.headers);
 
     const requestId = typeof req.id === 'string' ? req.id : undefined;
     const body: ApiErrorResponse = {
